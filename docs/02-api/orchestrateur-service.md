@@ -1,96 +1,81 @@
 # API du service Orchestrateur
 
-documentation de l'API publique de l'application (le seul service que le client appelle). Contrat : [openapi.yaml](../../orchestrateur-service/src/main/resources/static/openapi.yaml). Swagger UI : `http://localhost:8080/swagger-ui.html` (bouton **Authorize** avec un jeton).
+Seul service que le client appelle. Contrat : [openapi.yaml](../../orchestrateur-service/src/main/resources/static/openapi.yaml). Swagger UI : `http://localhost:8080/swagger-ui.html` (bouton **Authorize** avec un jeton).
 
 | Élément | Valeur |
 | --- | --- |
-| Port, base | 8080, `orchestrateur_db` (tables `sejour`, `etape_sejour`) |
-| Authentification | **jeton JWT** `Authorization: Bearer <jeton>` sur `/sejours/**` ; `POST /auth/token` et `GET /sante` sont publics |
-| Rôles | `CLIENT` (ses propres séjours), `ADMIN` (lecture de tous les séjours, ne crée pas) |
-| En-têtes | `Idempotency-Key` (obligatoire sur `POST /sejours`, 90 caractères au plus), `X-Correlation-ID` (repris, renvoyé et transmis aux services) |
-| Appels sortants | `X-API-Key` (clé de service) vers Vol, Hôtel et Paiement |
+| Port, base | 8080, PostgreSQL `orchestrateur_db` (tables `sejour`, `etape_sejour`) |
+| Authentification | jeton JWT `Authorization: Bearer <jeton>` ; `POST /api/v1/auth/token` et `GET /sante` sont publics |
+| Rôles | `CLIENT` (ses propres séjours), `ADMIN` (tous les séjours et les métriques, mais ne réserve pas) |
+| En-têtes | `Idempotency-Key` (obligatoire sur `POST /api/v1/sejours`, 90 caractères au plus), `X-Correlation-ID` (repris, renvoyé et transmis aux services), `traceparent` (repris et transmis), `If-None-Match` et `If-Match` (facultatifs) |
 
 ## Routes
 
-| Méthode et URI | Rôle | Statuts | Sûre | Idempotente |
-| --- | --- | --- | --- | --- |
-| `POST /auth/token` | Obtenir un jeton `{clientId, clientSecret}` | 200, 400, 401, 415, **429** | non | non |
-| `POST /sejours` | Réserver un séjour (rôle `CLIENT`) | **201** CONFIRME, **200** (rejeu), **202** (EN_COURS, A_VERIFIER, COMPENSATION_INCOMPLETE), 400, 401, **403** (admin), **409** (refus métier), 415, **422**, **503** | non | **oui, grâce à `Idempotency-Key`** |
-| `GET /sejours` | Lister ses séjours (filtres `statut`, `page`, `size` ; `clientId` pour un admin) | 200, 400, 401 | oui | oui |
-| `GET /sejours/{id}` | Lire un séjour | 200, 401, 403, 404 | oui | oui |
-| `GET /sejours/{id}/journal` | Étapes dans l'ordre d'exécution | 200, 401, 403, 404 | oui | oui |
-| `POST /sejours/{id}/annulations` | Annuler un séjour confirmé | 200 (aussi si déjà annulé), 202, 401, 403, 404, 409 | non | oui |
-| `GET /sante` | Joignabilité et état du disjoncteur de chaque service | 200 | oui | oui |
+| Méthode et URI | Rôle | Statuts |
+| --- | --- | --- |
+| `POST /api/v1/auth/token` | Obtenir un jeton `{clientId, clientSecret}` | 200, 400, 401, 415 |
+| `POST /api/v1/sejours` | Réserver un séjour (`CLIENT`) | 201 confirmé, 200 rejeu, 202 à terminer, 400, 401, 403, 409 refus métier, 415, 422, 503 |
+| `GET /api/v1/sejours` | Lister ses séjours, du plus récent au plus ancien (`statut`, `page`, `size`) | 200, 400, 401 |
+| `GET /api/v1/sejours/{id}` | Lire un séjour (`ETag`) | 200, 304, 401, 403, 404 |
+| `GET /api/v1/sejours/{id}/journal` | Étapes dans l'ordre, avec durée et tentatives | 200, 401, 403, 404 |
+| `POST /api/v1/sejours/{id}/annulations` | Annuler un séjour confirmé (`If-Match` facultatif) | 200, 202, 401, 403, 404, 409, 412 |
+| `GET /sante` | Joignabilité et disjoncteur de chaque service | 200 |
+| `GET /api/v1/metriques` | Mesures par statut et par étape (`ADMIN`) | 200, 401, 403 |
 
-## Corps de `POST /sejours`
+## Corps de `POST /api/v1/sejours`
 
 ```json
 {"volId": 1, "nombrePlaces": 1, "chambreId": 1, "nombreChambres": 1,
- "dateDebut": "2027-01-26", "dateFin": "2027-01-28", "compteNumero": "RICHE-1798368178"}
+ "dateDebut": "2027-01-26", "dateFin": "2027-01-28", "compteNumero": "C-001"}
 ```
 
 | Champ | Règle |
 | --- | --- |
 | `volId`, `chambreId` | entiers positifs |
 | `nombrePlaces`, `nombreChambres` | entiers de 1 à 10 |
-| `dateDebut`, `dateFin` | `yyyy-MM-dd`, `dateFin` après `dateDebut` ; `dateDebut` doit être le jour du départ du vol, sinon 409 `DATES_INCOHERENTES` |
+| `dateDebut`, `dateFin` | `yyyy-MM-dd`, `dateFin` après `dateDebut` ; `dateDebut` est le jour de départ du vol, sinon 409 |
 | `compteNumero` | 1 à 20 caractères `A-Z a-z 0-9 -` |
-| `Idempotency-Key` | obligatoire, 90 caractères au plus |
 
-## Exemples réels (voir [scenarios.txt](../preuves/scenarios.txt)). Les jetons sont masqués.
-
-Obtenir un jeton : `200`, `Cache-Control: no-store`
+Corps incomplet : `400`, tous les champs fautifs d'un coup ([validation.txt](../preuves/validation.txt))
 
 ```
-$ curl -X POST $ORCH/auth/token -H "Content-Type: application/json" -d '{"clientId":"client-demo","clientSecret":"Demo-Client-1"}'
-{"token_type":"Bearer","expires_in":900,"access_token":"<JETON-MASQUE>"}
+{"volId":1,"nombrePlaces":11}
+HTTP 400
+{"detail":"La demande contient des champs invalides","instance":"/api/v1/sejours","status":400,"title":"Bad Request","errors":[{"field":"chambreId","message":"ne doit pas être nul"},{"field":"compteNumero","message":"ne doit pas être vide"},{"field":"dateDebut","message":"ne doit pas être nul"},{"field":"dateFin","message":"ne doit pas être nul"},{"field":"nombreChambres","message":"ne doit pas être nul"},{"field":"nombrePlaces","message":"doit être inférieur ou égal à 10"}]}
 ```
 
-Séjour nominal : `201`, `Location: /sejours/3ed9a5d9-...`
-
-```
-{"cause":null,"chambreId":1,"cleIdempotence":"nominal-1798368178","clientId":"client-demo","compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:00.619Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","id":"3ed9a5d9-db90-472d-a689-9624bbed3509","majA":"2026-12-27T10:43:01.393Z","montantTotal":450.500,"nombreChambres":1,"nombrePlaces":1,"resaHotelId":"d8ae83cf-5046-447d-95cf-3e9463e5c70e","resaVolId":"f6d93535-cd56-423b-9f5c-4e9a529cf7c0","statut":"CONFIRME","tentativesReprise":0,"transactionId":"a2cf5831-e137-4e34-a568-4687eacb26c8","volId":1}
-```
-
-Même requête avec la même clé : `200`, même `id`. Même clé avec `nombrePlaces` différent : `422`.
-
-Refus métier : `409` en `application/problem+json`, avec les propriétés `cause` et `sejourId`
-
-```
-{"detail":"Plus assez de places disponibles","instance":"/sejours","status":409,"title":"Séjour en échec : VOL_COMPLET","cause":"VOL_COMPLET","sejourId":"43465eec-c732-434c-ae05-d7223ebd5cfb"}
-{"detail":"Chambre complète la nuit du 2027-01-26","instance":"/sejours","status":409,"title":"Séjour en échec : CHAMBRE_COMPLETE","cause":"CHAMBRE_COMPLETE","sejourId":"624489b2-..."}
-{"detail":"Solde insuffisant","instance":"/sejours","status":409,"title":"Séjour en échec : SOLDE_INSUFFISANT","cause":"SOLDE_INSUFFISANT","sejourId":"e282976a-afd5-426b-a5ef-31b4234a05d8"}
-```
-
-Service indisponible (hôtel arrêté) : `503` avec `Retry-After: 5` ; une fois le disjoncteur ouvert, la réponse est immédiate
-
-```
-{"detail":"Disjoncteur ouvert pour le service hotel","instance":"/sejours","status":503,"title":"Séjour en échec : SERVICE_INDISPONIBLE","cause":"SERVICE_INDISPONIBLE","sejourId":"580163f3-b34e-4049-94e0-44ac74e05aa0"}
-```
-
-Sécurité :
-
-| Requête | Réponse |
-| --- | --- |
-| `GET /sejours` sans jeton | `401`, `WWW-Authenticate: Bearer`, « Authentification requise » |
-| `GET /sejours` avec un jeton falsifié | `401`, `WWW-Authenticate: Bearer error="invalid_token"`, « Jeton invalide ou expiré » |
-| `POST /auth/token` avec un mauvais secret ou un client inconnu | `401` « Identifiants invalides » (même réponse) |
-| 6 mauvais secrets de suite | les 5 premiers : `401`, le 6e : `429` avec `Retry-After: 59` |
-| `client-autre` lit le séjour de `client-demo` | `403` « Ce séjour appartient à un autre client » |
-| `admin-demo` essaie de créer un séjour | `403` « Un administrateur ne peut pas créer de séjour » |
-| `admin-demo` lit le séjour d'un client | `200` |
+Même clé et même demande : 200, le séjour existant. Même clé et autre demande : 422. La clé est propre à chaque client.
 
 ## États d'un séjour
 
-`EN_COURS`, `CONFIRME`, `ECHEC` (avec `cause` : `VOL_COMPLET`, `CHAMBRE_COMPLETE`, `DATES_INCOHERENTES`, `RESSOURCE_INTROUVABLE`, `SOLDE_INSUFFISANT`, `RESERVATION_EXPIREE`, `SERVICE_INDISPONIBLE`), `A_VERIFIER` (résultat du paiement inconnu), `COMPENSATION_INCOMPLETE` (une annulation attend la reprise), `ANNULE` (cause `ANNULATION_CLIENT`). Diagramme dans [01-architecture.md](../01-architecture.md).
-
-## Correspondance des erreurs des services distants
-
-| Réponse d'un service | Séjour |
+| Statut | Sens |
 | --- | --- |
-| 409 du Vol | `ECHEC` cause `VOL_COMPLET` |
-| 409 de l'Hôtel | `ECHEC` cause `CHAMBRE_COMPLETE` |
-| 409 du Paiement (solde) | `ECHEC` cause `SOLDE_INSUFFISANT` |
-| 404 d'un service | `ECHEC` cause `RESSOURCE_INTROUVABLE` |
-| 400 de l'Hôtel | `ECHEC` cause `DATES_INCOHERENTES` ; tout autre 400 : `RESSOURCE_INTROUVABLE` |
-| Timeout, connexion refusée, 502/503/504 après 3 tentatives, disjoncteur ouvert | `ECHEC` cause `SERVICE_INDISPONIBLE` (réservations annulées) ; pour le **paiement** : `A_VERIFIER` (202) |
+| `EN_COURS` | Réservation en cours, ou confirmation à refaire |
+| `CONFIRME` | Tout est réservé et payé |
+| `A_VERIFIER` | Le paiement n'a pas répondu ; la reprise renverra le même débit |
+| `COMPENSATION_INCOMPLETE` | Des annulations restent à faire ; la reprise les terminera |
+| `ECHEC` | Refusé et tout est annulé (voir `cause`) |
+| `ANNULE` | Annulé par le client |
+
+## Causes d'échec
+
+| Réponse d'un service | Cause | Statut HTTP |
+| --- | --- | --- |
+| 409 du Vol | `VOL_COMPLET` | 409 |
+| 409 de l'Hôtel | `CHAMBRE_COMPLETE` | 409 |
+| 409 du Paiement | `SOLDE_INSUFFISANT` | 409 |
+| 409 à la confirmation | `RESERVATION_EXPIREE` | 409 |
+| 404 | `RESSOURCE_INTROUVABLE` | 409 |
+| Autre date de départ, ou 400 de l'Hôtel | `DATES_INCOHERENTES` | 409 |
+| Pas de réponse, 5xx, 401, 403 ou 429 | `SERVICE_INDISPONIBLE` | 503 (`Retry-After: 5`) |
+
+## Métriques
+
+Chaque appel à un service ajoute une ligne dans `etape_sejour` (résultat, tentatives, durée). `GET /api/v1/metriques` les résume. Extrait réel ([orchestrateur.txt](../preuves/orchestrateur.txt)) :
+
+```json
+{"sejours": [{"statut": "ECHEC", "cause": "SOLDE_INSUFFISANT", "nombre": 1, "dureeMoyenneMs": 202}],
+ "etapes": [{"etape": "HOTEL_RESERVER", "appels": 10, "succes": 8, "refus": 0, "pannes": 2, "tentatives": 13, "dureeMoyenneMs": 606, "dureeMaxMs": 3615}]}
+```
+
+`dureeMoyenneMs` d'un séjour va de sa création à son premier état final, reprise comprise.

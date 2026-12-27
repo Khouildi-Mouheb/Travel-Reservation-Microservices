@@ -1,11 +1,14 @@
 package tn.miniprojet.hotel.controller;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.net.URI;
 import java.util.List;
-import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,11 +18,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tn.miniprojet.hotel.dto.ChambreReponse;
+import tn.miniprojet.hotel.dto.ChambreRequete;
 import tn.miniprojet.hotel.model.Chambre;
 import tn.miniprojet.hotel.service.ChambreService;
 
 @RestController
-@RequestMapping(value = "/chambres", produces = MediaType.APPLICATION_JSON_VALUE)
+@Validated
+@RequestMapping(value = "/api/v1/chambres", produces = MediaType.APPLICATION_JSON_VALUE)
 public class ChambreController {
 
     private final ChambreService service;
@@ -29,30 +35,30 @@ public class ChambreController {
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Chambre> creer(@RequestBody Map<String, Object> corps) {
-        Chambre chambre = service.creer(corps);
-        return ResponseEntity.created(URI.create("/chambres/" + chambre.getId())).body(chambre);
+    public ResponseEntity<ChambreReponse> creer(@Valid @RequestBody ChambreRequete demande) {
+        Chambre chambre = service.creer(demande);
+        return ResponseEntity.created(URI.create("/api/v1/chambres/" + chambre.getId())).body(ChambreReponse.de(chambre));
     }
 
     @GetMapping
-    public ResponseEntity<List<Chambre>> lister(@RequestParam(required = false) String type,
-                                                @RequestParam(required = false) String capaciteMin,
-                                                @RequestParam(required = false) String page,
-                                                @RequestParam(required = false) String size) {
+    public ResponseEntity<List<ChambreReponse>> lister(@RequestParam(required = false) String type,
+                                                @RequestParam(defaultValue = "0") @Min(0) @Max(1000) int capaciteMin,
+                                                @RequestParam(defaultValue = "0") @Min(0) @Max(1_000_000) int page,
+                                                @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         Page<Chambre> resultat = service.lister(type, capaciteMin, page, size);
         return ResponseEntity.ok()
                 .header("X-Total-Count", String.valueOf(resultat.getTotalElements()))
-                .body(resultat.getContent());
+                .body(resultat.map(ChambreReponse::de).getContent());
     }
 
     @GetMapping("/{id}")
-    public Chambre lire(@PathVariable Long id) {
-        return service.lire(id);
+    public ChambreReponse lire(@PathVariable Long id) {
+        return ChambreReponse.de(service.lire(id));
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public Chambre remplacer(@PathVariable Long id, @RequestBody Map<String, Object> corps) {
-        return service.remplacer(id, corps);
+    public ChambreReponse remplacer(@PathVariable Long id, @Valid @RequestBody ChambreRequete demande) {
+        return ChambreReponse.de(service.remplacer(id, demande));
     }
 
     @DeleteMapping("/{id}")

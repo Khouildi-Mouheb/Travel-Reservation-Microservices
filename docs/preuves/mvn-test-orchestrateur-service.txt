@@ -1,13 +1,14 @@
 Projet : orchestrateur-service
-Date : 2026-12-27T11:48:44+01:00
-Commande : mvn -q test (dans orchestrateur-service/)
-Java : openjdk version "21.0.13.1" 2026-11-17 LTS
-Maven : Apache Maven 3.9.9 (8e8579a9e76f7d015ee5ec7bfcdc97d260186937)
-Profil : h2 (base en mémoire, mode MariaDB)
+Date : 2026-12-27T20:33:35+00:00
+Commande : mvn test (dans orchestrateur-service/, conteneur maven:3.9-eclipse-temurin-21)
+Java : openjdk version "21.0.12.1" 2026-08-18 LTS
+Maven : Apache Maven 3.9.16 (2bdd9fddda4b155ebf8000e807eb73fd829a51d5)
+Profil : test (H2 en mémoire, mode PostgreSQL)
 Code de sortie : 0
 
-Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.770 s : tn.miniprojet.orchestrateur.DocumentationTest
-Tests run: 30, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.906 s : tn.miniprojet.orchestrateur.OrchestrationTest
-Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.529 s : tn.miniprojet.orchestrateur.SecuriteTest
+Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.626 s : tn.miniprojet.orchestrateur.SejourTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.295 s : tn.miniprojet.orchestrateur.ServiceClientTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 17.22 s : tn.miniprojet.orchestrateur.TraceTest
+Tests run: 53, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.60 s : tn.miniprojet.orchestrateur.ValidationTest
 
-TOTAL : Tests run: 43, Failures: 0, Errors: 0, Skipped: 0
+TOTAL : Tests run: 80, Failures: 0, Errors: 0

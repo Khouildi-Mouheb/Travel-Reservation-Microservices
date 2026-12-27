@@ -1,75 +1,57 @@
-Preuve MariaDB : 2026-12-27T11:45:23+01:00
-Commande de version : mysql -h 127.0.0.1 -u root -e 'select version()'
-version_mariadb
-10.4.34-MariaDB-1:10.4.34+maria~ubu2004
-
-Bases créées automatiquement (createDatabaseIfNotExist=true) :
-hotel_db
-hotel_simple_db
-orchestrateur_db
-paiement_db
-vol_db
-
-=== base vol_db : tables
-reservation_vol
-vol
-=== base hotel_db : tables
-chambre
-reservation_hotel
-=== base hotel_simple_db : tables
-chambre
-reservation_hotel
-=== base paiement_db : tables
-compte
-transaction_paiement
-=== base orchestrateur_db : tables
-etape_sejour
-sejour
-
-=== orchestrateur_db.sejour (statuts)
-id	client_id	statut	cause	montant_total	cle
-3ed9a5d9	client-demo	ANNULE	ANNULATION_CLIENT	450.500	nominal-1798368178
-43465eec	client-demo	ECHEC	VOL_COMPLET	NULL	vol-complet-1798368178
-624489b2	client-demo	ECHEC	CHAMBRE_COMPLETE	NULL	chambre-pleine-179836817
-053ad8bb	client-demo	ECHEC	DATES_INCOHERENTES	NULL	dates-1798368178
-e282976a	client-demo	ECHEC	SOLDE_INSUFFISANT	450.500	solde-1798368178
-38483949	client-demo	CONFIRME	NULL	450.500	corr-1798368178
-c11b40ba	client-demo	ECHEC	SERVICE_INDISPONIBLE	NULL	panne-hotel-1798368264-1
-580163f3	client-demo	ECHEC	SERVICE_INDISPONIBLE	NULL	panne-hotel-1798368264-2
-72b36d98	client-demo	ECHEC	SERVICE_INDISPONIBLE	NULL	panne-hotel-1798368264-3
-2f8d0cad	client-demo	ECHEC	SERVICE_INDISPONIBLE	NULL	panne-hotel-1798368264-4
-16df25ef	client-demo	CONFIRME	NULL	450.500	hotel-A-1798368308
-=== orchestrateur_db.etape_sejour (résumé par étape et résultat)
-etape	resultat	nombre
-HOTEL_ANNULER	OK	2
-HOTEL_CONFIRMER	OK	3
-HOTEL_RESERVER	INDISPONIBLE	4
-HOTEL_RESERVER	OK	4
-HOTEL_RESERVER	REFUS	1
-PAIEMENT_ANNULER	OK	1
-PAIEMENT_DEBITER	OK	3
-PAIEMENT_DEBITER	REFUS	1
-VOL_ANNULER	OK	7
-VOL_CONFIRMER	OK	3
-VOL_RESERVER	OK	9
-VOL_RESERVER	REFUS	1
-VOL_VERIFIER	OK	10
-VOL_VERIFIER	REFUS	1
-=== paiement_db.transaction_paiement (types et statuts)
-type	statut	nombre	total
-DEBIT	ANNULEE	1	450.500
-DEBIT	REFUSEE	1	450.500
-DEBIT	REUSSIE	3	902.000
-=== hotel_db.reservation_hotel (statuts)
-statut	nombre
-ANNULEE	2
-CONFIRMEE	1
-EN_ATTENTE	1
-=== hotel_simple_db.reservation_hotel (la même clé deux fois)
-id	chambre_id	statut	cle_idempotence
-77160a2a	1	EN_ATTENTE	rejeu-hotel-A-1798368308
-edfc9e12	1	EN_ATTENTE	rejeu-hotel-A-1798368308
-=== vol_db.reservation_vol (statuts)
-statut	nombre
-ANNULEE	7
-CONFIRMEE	2
+Preuve MariaDB : 2026-12-27T20:42:39+00:00 (docker compose exec mariadb mysql ...)
++-----------------------------------------+
+| version_mariadb                         |
++-----------------------------------------+
+| 10.4.34-MariaDB-1:10.4.34+maria~ubu2004 |
++-----------------------------------------+
++-----------------+----------------------+
+| base            | nom_table            |
++-----------------+----------------------+
+| hotel_db        | chambre              |
+| hotel_db        | reservation_hotel    |
+| hotel_simple_db | chambre              |
+| hotel_simple_db | reservation_hotel    |
+| paiement_db     | compte               |
+| paiement_db     | transaction_paiement |
+| vol_db          | reservation_vol      |
+| vol_db          | vol                  |
++-----------------+----------------------+
++-------------+-------------------+---------+-------+
+| base        | nom_table         | colonne | genre |
++-------------+-------------------+---------+-------+
+| hotel_db    | reservation_hotel | version | int   |
+| paiement_db | compte            | version | int   |
+| vol_db      | reservation_vol   | version | int   |
++-------------+-------------------+---------+-------+
+paiement_db.transaction_paiement
++------------+---------+--------+
+| type       | statut  | nombre |
++------------+---------+--------+
+| AJUSTEMENT | REUSSIE |      4 |
+| CREDIT     | REUSSIE |      2 |
+| DEBIT      | ANNULEE |      6 |
+| DEBIT      | REFUSEE |      3 |
+| DEBIT      | REUSSIE |      5 |
++------------+---------+--------+
+vol_db.reservation_vol
++-----------+--------+-------------+
+| statut    | nombre | version_max |
++-----------+--------+-------------+
+| ANNULEE   |     10 |           3 |
+| CONFIRMEE |      4 |           2 |
++-----------+--------+-------------+
+hotel_db.reservation_hotel
++------------+--------+-------------+
+| statut     | nombre | version_max |
++------------+--------+-------------+
+| ANNULEE    |      6 |           3 |
+| CONFIRMEE  |      5 |           2 |
+| EN_ATTENTE |      2 |           1 |
++------------+--------+-------------+
+hotel_simple_db.reservation_hotel (la même clé deux fois)
++----------+------------+--------------------------+
+| id       | statut     | cle_idempotence          |
++----------+------------+--------------------------+
+| 18ff8a19 | EN_ATTENTE | rejeu-hotel-A-1798404134 |
+| b3f21b70 | EN_ATTENTE | rejeu-hotel-A-1798404134 |
++----------+------------+--------------------------+

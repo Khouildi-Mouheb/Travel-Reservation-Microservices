@@ -21,6 +21,7 @@ public class ReservationHotel {
     private int nombre;
     private BigDecimal montantTotal;
     private String statut;
+    private int version = 1;
     @JsonIgnore
     private String cleIdempotence;
     @JsonIgnore
@@ -135,5 +136,13 @@ public class ReservationHotel {
 
     public void setMajA(LocalDateTime majA) {
         this.majA = majA;
+    }
+
+    public int getVersion() {
+        return version;
+    }
+
+    public void setVersion(int version) {
+        this.version = version;
     }
 }

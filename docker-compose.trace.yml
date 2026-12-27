@@ -1,0 +1,16 @@
+# Envoie les traces a Jaeger (http://localhost:16686) :
+# docker compose -f docker-compose.yml -f docker-compose.trace.yml up --build
+x-trace: &trace
+  environment:
+    SPRING_PROFILES_ACTIVE: trace-export
+    OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+
+services:
+  orchestrateur: *trace
+  vol: *trace
+  hotel: *trace
+  paiement: *trace
+
+  jaeger:
+    image: jaegertracing/jaeger:2.11.0
+    ports: ["${PORT_JAEGER:-16686}:16686"]

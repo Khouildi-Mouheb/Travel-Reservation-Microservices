@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS reservation_hotel (
   statut VARCHAR(20) NOT NULL,
   cle_idempotence VARCHAR(100) NOT NULL UNIQUE,
   empreinte VARCHAR(64) NOT NULL,
+  version INT NOT NULL,
   date_debut DATE NOT NULL,
   date_fin DATE NOT NULL,
   cree_a DATETIME(3) NOT NULL,

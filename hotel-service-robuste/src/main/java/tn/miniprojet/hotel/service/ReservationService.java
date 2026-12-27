@@ -6,7 +6,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -22,6 +21,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
+import tn.miniprojet.hotel.dto.ReservationRequete;
 import tn.miniprojet.hotel.model.Chambre;
 import tn.miniprojet.hotel.model.ReservationHotel;
 import tn.miniprojet.hotel.model.Statut;
@@ -55,12 +55,15 @@ public class ReservationService {
         this.nuitsMax = nuitsMax;
     }
 
-    public ResultatReservation reserver(String cle, Map<String, Object> corps) {
+    public ResultatReservation reserver(String cle, ReservationRequete demande) {
         verifierCle(cle);
-        long chambreId = Saisie.entierLong(corps, "chambreId", 1, Long.MAX_VALUE);
-        int nombre = Saisie.entier(corps, "nombre", 1, unitesMax);
-        LocalDate debut = Saisie.date(corps.get("dateDebut"), "dateDebut");
-        LocalDate fin = Saisie.date(corps.get("dateFin"), "dateFin");
+        long chambreId = demande.chambreId();
+        int nombre = demande.nombre();
+        LocalDate debut = demande.dateDebut();
+        LocalDate fin = demande.dateFin();
+        if (nombre > unitesMax) {
+            throw Saisie.erreur("Le champ 'nombre' ne doit pas dépasser " + unitesMax);
+        }
         verifierDates(debut, fin);
         String empreinte = Empreinte.sha256(chambreId + ":" + nombre + ":" + debut + ":" + fin);
 
@@ -83,35 +86,19 @@ public class ReservationService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ReservationHotel> lister(String chambreId, String statut, String cle, String page, String size) {
-        long chambre = 0;
-        if (chambreId != null && !chambreId.isBlank()) {
-            try {
-                chambre = Long.parseLong(chambreId.trim());
-            } catch (NumberFormatException e) {
-                throw Saisie.erreur("Le paramètre 'chambreId' doit être un nombre entier");
-            }
-            if (chambre < 1) {
-                throw Saisie.erreur("Le paramètre 'chambreId' doit être positif");
-            }
-        }
-        String statutFiltre = statut == null ? "" : statut.trim();
-        if (!statutFiltre.isEmpty() && !Statut.TOUS.contains(statutFiltre)) {
-            throw Saisie.erreur("Le paramètre 'statut' doit valoir " + String.join(", ", Statut.TOUS));
-        }
-        int numero = Saisie.parametre(page, "page", 0, 0, 1_000_000);
-        int taille = Saisie.parametre(size, "size", 20, 1, 100);
-        String cleFiltre = cle == null ? "" : cle.trim();
-        return reservations.chercher(chambre, statutFiltre, cleFiltre, PageRequest.of(numero, taille, Sort.by("creeA", "id")));
+    public Page<ReservationHotel> lister(Long chambreId, String statut, String cle, int page, int size) {
+        return reservations.chercher(chambreId == null ? 0 : chambreId, statut, cle.trim(), PageRequest.of(page, size, Sort.by("creeA", "id")));
     }
 
     @Transactional
-    public ReservationHotel confirmer(String id) {
-        if (reservations.confirmer(id, maintenant()) == 1) {
+    public ReservationHotel confirmer(String id, String ifMatch) {
+        int version = Etag.versionAttendue(ifMatch, id);
+        if (reservations.confirmer(id, maintenant(), version) == 1) {
             log.info("Réservation {} confirmée", id);
             return lire(id);
         }
         ReservationHotel reservation = lire(id);
+        Etag.verifier(version, reservation.getVersion());
         if (Statut.CONFIRMEE.equals(reservation.getStatut())) {
             log.info("Confirmation rejouée pour la réservation {}", id);
             return reservation;
@@ -125,12 +112,14 @@ public class ReservationService {
     }
 
     @Transactional
-    public ReservationHotel annuler(String id) {
-        if (reservations.annuler(id, maintenant()) == 1) {
+    public ReservationHotel annuler(String id, String ifMatch) {
+        int version = Etag.versionAttendue(ifMatch, id);
+        if (reservations.annuler(id, maintenant(), version) == 1) {
             log.info("Réservation {} annulée", id);
             return lire(id);
         }
         ReservationHotel reservation = lire(id);
+        Etag.verifier(version, reservation.getVersion());
         if (Statut.ANNULEE.equals(reservation.getStatut())) {
             log.info("Annulation rejouée pour la réservation {}", id);
             return reservation;

@@ -1,13 +1,16 @@
 Projet : vol-service
-Date : 2026-12-27T11:48:13+01:00
-Commande : mvn -q test (dans vol-service/)
-Java : openjdk version "21.0.13.1" 2026-11-17 LTS
-Maven : Apache Maven 3.9.9 (8e8579a9e76f7d015ee5ec7bfcdc97d260186937)
-Profil : h2 (base en mémoire, mode MariaDB)
+Date : 2026-12-27T20:33:35+00:00
+Commande : mvn test (dans vol-service/, conteneur maven:3.9-eclipse-temurin-21)
+Java : openjdk version "21.0.12.1" 2026-08-18 LTS
+Maven : Apache Maven 3.9.16 (2bdd9fddda4b155ebf8000e807eb73fd829a51d5)
+Profil : h2 (H2 en mémoire, mode MariaDB)
 Code de sortie : 0
 
-Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.765 s : tn.miniprojet.vol.DocumentationTest
-Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.372 s : tn.miniprojet.vol.ReservationVolTest
-Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.580 s : tn.miniprojet.vol.SimulationVolTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.900 s : tn.miniprojet.vol.DocumentationTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.707 s : tn.miniprojet.vol.EtagTest
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.705 s : tn.miniprojet.vol.ReservationVolTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 14.72 s : tn.miniprojet.vol.SimulationVolTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.437 s : tn.miniprojet.vol.TraceTest
+Tests run: 51, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.120 s : tn.miniprojet.vol.ValidationTest
 
-TOTAL : Tests run: 19, Failures: 0, Errors: 0, Skipped: 0
+TOTAL : Tests run: 75, Failures: 0, Errors: 0

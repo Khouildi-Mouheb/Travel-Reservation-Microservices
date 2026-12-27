@@ -2,18 +2,19 @@ openapi: 3.1.1
 info:
   title: Service Paiement
   version: 1.0.0
-  description: Comptes et journal de transactions (débit, crédit, ajustement, annulation) sûrs à rappeler grâce à la clé d'idempotence.
+  description: Comptes et journal de transactions (débit, crédit, ajustement, annulation) sûrs à rappeler grâce
+    à la clé d'idempotence.
 servers:
-  - url: http://localhost:8083
+- url: /api/v1
 security:
-  - ApiKeyAuth: []
+- ApiKeyAuth: []
 paths:
   /comptes:
     post:
       summary: Créer un compte
       operationId: creerCompte
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       requestBody:
         required: true
         content:
@@ -27,6 +28,8 @@ paths:
             Location:
               schema:
                 type: string
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -43,10 +46,10 @@ paths:
       summary: Lister les comptes
       operationId: listerComptes
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
       responses:
         '200':
           description: Liste triée par numéro
@@ -68,12 +71,12 @@ paths:
           $ref: '#/components/responses/NonAcceptable'
   /comptes/{numero}:
     parameters:
-      - $ref: '#/components/parameters/Numero'
+    - $ref: '#/components/parameters/Numero'
     get:
       summary: Lire un compte et son solde
       operationId: lireCompte
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       responses:
         '200':
           description: Le compte
@@ -81,15 +84,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Compte'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '304':
+          $ref: '#/components/responses/NonModifie'
         '401':
           $ref: '#/components/responses/NonAuthentifie'
         '404':
           $ref: '#/components/responses/Introuvable'
+      parameters:
+      - $ref: '#/components/parameters/IfNoneMatch'
     put:
       summary: Remplacer le solde (crée une transaction AJUSTEMENT si le solde change)
       operationId: remplacerSolde
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       requestBody:
         required: true
         content:
@@ -103,19 +113,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Compte'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
         '400':
           $ref: '#/components/responses/RequeteInvalide'
         '401':
           $ref: '#/components/responses/NonAuthentifie'
         '404':
           $ref: '#/components/responses/Introuvable'
+        '412':
+          $ref: '#/components/responses/PreconditionEchouee'
         '415':
           $ref: '#/components/responses/TypeNonSupporte'
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
     delete:
       summary: Supprimer un compte sans transaction
       operationId: supprimerCompte
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       responses:
         '204':
           description: Compte supprimé
@@ -130,13 +147,13 @@ paths:
       summary: Débiter un compte (idempotent)
       operationId: debiter
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/Numero'
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/CorrelationId'
-        - $ref: '#/components/parameters/SimulateDelay'
-        - $ref: '#/components/parameters/SimulateStatus'
+      - $ref: '#/components/parameters/Numero'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/SimulateDelay'
+      - $ref: '#/components/parameters/SimulateStatus'
       requestBody:
         required: true
         content:
@@ -179,13 +196,13 @@ paths:
       summary: Créditer un compte (idempotent)
       operationId: crediter
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/Numero'
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/CorrelationId'
-        - $ref: '#/components/parameters/SimulateDelay'
-        - $ref: '#/components/parameters/SimulateStatus'
+      - $ref: '#/components/parameters/Numero'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/SimulateDelay'
+      - $ref: '#/components/parameters/SimulateStatus'
       requestBody:
         required: true
         content:
@@ -226,33 +243,39 @@ paths:
       summary: Lister les transactions
       operationId: listerTransactions
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - name: compteNumero
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: type
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [DEBIT, CREDIT, AJUSTEMENT]
-        - name: statut
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [REUSSIE, REFUSEE, ANNULEE]
-        - name: cle
-          in: query
-          required: false
-          description: Clé d'idempotence exacte
-          schema:
-            type: string
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Size'
+      - name: compteNumero
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DEBIT
+          - CREDIT
+          - AJUSTEMENT
+      - name: statut
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - REUSSIE
+          - REFUSEE
+          - ANNULEE
+      - name: cle
+        in: query
+        required: false
+        description: Clé d'idempotence exacte
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
       responses:
         '200':
           description: Liste des transactions
@@ -275,9 +298,9 @@ paths:
       summary: Lire une transaction
       operationId: lireTransaction
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/TransactionId'
+      - $ref: '#/components/parameters/TransactionId'
       responses:
         '200':
           description: La transaction
@@ -294,11 +317,11 @@ paths:
       summary: Annuler une transaction (action inverse, idempotente)
       operationId: annulerTransaction
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/TransactionId'
-        - $ref: '#/components/parameters/SimulateDelay'
-        - $ref: '#/components/parameters/SimulateStatus'
+      - $ref: '#/components/parameters/TransactionId'
+      - $ref: '#/components/parameters/SimulateDelay'
+      - $ref: '#/components/parameters/SimulateStatus'
       responses:
         '200':
           description: Transaction annulée (ou déjà annulée)
@@ -328,7 +351,7 @@ components:
       schema:
         type: string
         maxLength: 20
-        pattern: '^[A-Za-z0-9-]+$'
+        pattern: ^[A-Za-z0-9-]+$
     TransactionId:
       name: id
       in: path
@@ -367,7 +390,7 @@ components:
       schema:
         type: string
         maxLength: 64
-        pattern: '^[A-Za-z0-9._-]+$'
+        pattern: ^[A-Za-z0-9._-]+$
     SimulateDelay:
       name: X-Simulate-Delay-Ms
       in: header
@@ -383,14 +406,39 @@ components:
       description: Actif seulement si la simulation est activée
       schema:
         type: integer
-        enum: [500, 503, 504]
+        enum:
+        - 500
+        - 503
+        - 504
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: 'Facultatif. ETag lu auparavant : la modification est refusée (412) si la ressource a changé
+        depuis'
+      schema:
+        type: string
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: 'Facultatif. ETag déjà connu : réponse 304 sans corps si la ressource n''a pas changé'
+      schema:
+        type: string
   responses:
     RequeteInvalide:
       description: Corps, paramètre ou en-tête invalide ou manquant
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/Problem'
+            $ref: '#/components/schemas/ProblemValidation'
+          example:
+            title: Bad Request
+            status: 400
+            detail: La demande contient des champs invalides
+            errors:
+            - field: solde
+              message: doit être supérieur ou égal à 0
     NonAuthentifie:
       description: Clé d'API absente ou invalide
       headers:
@@ -408,7 +456,8 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     Conflit:
-      description: Conflit avec l'état métier (solde insuffisant, compte existant, transition interdite, transactions liées)
+      description: Conflit avec l'état métier (solde insuffisant, compte existant, transition interdite, transactions
+        liées)
       content:
         application/problem+json:
           schema:
@@ -441,6 +490,17 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    NonModifie:
+      description: La ressource n'a pas changé (sans corps)
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
+    PreconditionEchouee:
+      description: 'If-Match périmé : la ressource a été modifiée entre-temps'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
   schemas:
     Problem:
       type: object
@@ -455,26 +515,35 @@ components:
           type: string
         instance:
           type: string
-      required: [type, title, status]
+      required:
+      - title
+      - status
     CompteEntree:
       type: object
-      required: [numero, solde]
+      required:
+      - numero
+      - solde
       properties:
         numero:
           type: string
           minLength: 1
           maxLength: 20
-          pattern: '^[A-Za-z0-9-]+$'
+          pattern: ^[A-Za-z0-9-]+$
         solde:
           type: number
           minimum: 0
+          maximum: 1000000000
+          multipleOf: 0.001
     SoldeEntree:
       type: object
-      required: [solde]
+      required:
+      - solde
       properties:
         solde:
           type: number
           minimum: 0
+          maximum: 1000000000
+          multipleOf: 0.001
     Compte:
       type: object
       properties:
@@ -484,13 +553,15 @@ components:
           type: number
     MontantEntree:
       type: object
-      required: [montant]
+      required:
+      - montant
       properties:
         montant:
           type: number
           exclusiveMinimum: 0
           maximum: 1000000
           description: Nombre JSON, 3 décimales au plus
+          multipleOf: 0.001
     Transaction:
       type: object
       properties:
@@ -501,18 +572,50 @@ components:
           type: string
         type:
           type: string
-          enum: [DEBIT, CREDIT, AJUSTEMENT]
+          enum:
+          - DEBIT
+          - CREDIT
+          - AJUSTEMENT
         montant:
           type: number
           description: Signé pour un AJUSTEMENT
         statut:
           type: string
-          enum: [REUSSIE, REFUSEE, ANNULEE]
+          enum:
+          - REUSSIE
+          - REFUSEE
+          - ANNULEE
         soldeApres:
-          type: [number, 'null']
+          type:
+          - number
+          - 'null'
         creeA:
           type: string
           format: date-time
         majA:
           type: string
           format: date-time
+    ProblemValidation:
+      allOf:
+      - $ref: '#/components/schemas/Problem'
+      - type: object
+        properties:
+          errors:
+            type: array
+            description: Un élément par règle non respectée ; absent si le JSON est illisible ou si la règle est
+              métier
+            items:
+              type: object
+              required:
+              - field
+              - message
+              properties:
+                field:
+                  type: string
+                message:
+                  type: string
+  headers:
+    ETag:
+      description: Version de la ressource, sous la forme "<id>-<version>"
+      schema:
+        type: string

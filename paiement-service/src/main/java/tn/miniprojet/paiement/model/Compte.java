@@ -10,6 +10,7 @@ public class Compte {
     @Id
     private String numero;
     private BigDecimal solde;
+    private int version = 1;
 
     public String getNumero() {
         return numero;
@@ -25,5 +26,13 @@ public class Compte {
 
     public void setSolde(BigDecimal solde) {
         this.solde = solde;
+    }
+
+    public int getVersion() {
+        return version;
+    }
+
+    public void setVersion(int version) {
+        this.version = version;
     }
 }

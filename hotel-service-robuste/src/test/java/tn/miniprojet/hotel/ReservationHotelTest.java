@@ -79,7 +79,7 @@ class ReservationHotelTest {
     private ResultActions reserver(String cle, long chambreId, int nombre, String debut, String fin) throws Exception {
         String json = "{\"chambreId\":" + chambreId + ",\"nombre\":" + nombre
                 + ",\"dateDebut\":\"" + debut + "\",\"dateFin\":\"" + fin + "\"}";
-        return appeler(post("/reservations").header("Idempotency-Key", cle)
+        return appeler(post("/api/v1/reservations").header("Idempotency-Key", cle)
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
@@ -99,7 +99,7 @@ class ReservationHotelTest {
                 .andExpect(jsonPath("$.cleIdempotence").doesNotExist())
                 .andExpect(jsonPath("$.empreinte").doesNotExist())
                 .andExpect(jsonPath("$.expireA").value("2027-06-01T10:10:00.000Z"));
-        appeler(get("/chambres/" + chambre.getId() + "/disponibilites").param("debut", "2027-07-14").param("fin", "2027-07-16"))
+        appeler(get("/api/v1/chambres/" + chambre.getId() + "/disponibilites").param("debut", "2027-07-14").param("fin", "2027-07-16"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].nuit").value("2027-07-14"))
                 .andExpect(jsonPath("$[0].reservees").value(1))
@@ -155,11 +155,11 @@ class ReservationHotelTest {
     void annulationLiberLesNuits() throws Exception {
         Chambre chambre = chambre(1, "100.000");
         String id = identifiant(reserver("k1", chambre.getId(), 1, "2027-07-14", "2027-07-16"));
-        appeler(post("/reservations/" + id + "/confirmations")).andExpect(status().isOk());
+        appeler(post("/api/v1/reservations/" + id + "/confirmations")).andExpect(status().isOk());
         reserver("k2", chambre.getId(), 1, "2027-07-14", "2027-07-16").andExpect(status().isConflict());
-        appeler(post("/reservations/" + id + "/annulations")).andExpect(status().isOk())
+        appeler(post("/api/v1/reservations/" + id + "/annulations")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.statut").value("ANNULEE"));
-        appeler(post("/reservations/" + id + "/annulations")).andExpect(status().isOk())
+        appeler(post("/api/v1/reservations/" + id + "/annulations")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.statut").value("ANNULEE"));
         reserver("k3", chambre.getId(), 1, "2027-07-14", "2027-07-16").andExpect(status().isCreated());
     }
@@ -185,7 +185,7 @@ class ReservationHotelTest {
         reserver("k1", chambre.getId(), 1, "2027-07-14", "2027-07-16")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
         assertEquals(1, reservations.count());
-        appeler(get("/chambres/" + chambre.getId() + "/disponibilites").param("debut", "2027-07-14").param("fin", "2027-07-15"))
+        appeler(get("/api/v1/chambres/" + chambre.getId() + "/disponibilites").param("debut", "2027-07-14").param("fin", "2027-07-15"))
                 .andExpect(jsonPath("$[0].reservees").value(1));
     }
 
@@ -202,10 +202,10 @@ class ReservationHotelTest {
     void cleDIdempotenceObligatoire() throws Exception {
         Chambre chambre = chambre(2, "100.000");
         String json = "{\"chambreId\":" + chambre.getId() + ",\"nombre\":1,\"dateDebut\":\"2027-07-14\",\"dateFin\":\"2027-07-16\"}";
-        appeler(post("/reservations").contentType(MediaType.APPLICATION_JSON).content(json)).andExpect(status().isBadRequest());
-        appeler(post("/reservations").header("Idempotency-Key", " ").contentType(MediaType.APPLICATION_JSON).content(json))
+        appeler(post("/api/v1/reservations").contentType(MediaType.APPLICATION_JSON).content(json)).andExpect(status().isBadRequest());
+        appeler(post("/api/v1/reservations").header("Idempotency-Key", " ").contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isBadRequest());
-        appeler(post("/reservations").header("Idempotency-Key", "x".repeat(101)).contentType(MediaType.APPLICATION_JSON).content(json))
+        appeler(post("/api/v1/reservations").header("Idempotency-Key", "x".repeat(101)).contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isBadRequest());
     }
 
@@ -213,11 +213,11 @@ class ReservationHotelTest {
     void confirmationDeuxFois() throws Exception {
         Chambre chambre = chambre(2, "100.000");
         String id = identifiant(reserver("k1", chambre.getId(), 1, "2027-07-14", "2027-07-16"));
-        appeler(post("/reservations/" + id + "/confirmations")).andExpect(status().isOk())
+        appeler(post("/api/v1/reservations/" + id + "/confirmations")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.statut").value("CONFIRMEE"));
-        appeler(post("/reservations/" + id + "/confirmations")).andExpect(status().isOk())
+        appeler(post("/api/v1/reservations/" + id + "/confirmations")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.statut").value("CONFIRMEE"));
-        appeler(post("/reservations/inconnue/confirmations")).andExpect(status().isNotFound());
+        appeler(post("/api/v1/reservations/inconnue/confirmations")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -225,13 +225,13 @@ class ReservationHotelTest {
         Chambre chambre = chambre(1, "100.000");
         String id = identifiant(reserver("k1", chambre.getId(), 1, "2027-07-14", "2027-07-16"));
         horloge.avancer(Duration.ofSeconds(601));
-        appeler(post("/reservations/" + id + "/confirmations")).andExpect(status().isConflict())
+        appeler(post("/api/v1/reservations/" + id + "/confirmations")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Réservation expirée"));
         assertEquals(1, service.expirerLesReservations());
         assertEquals(0, service.expirerLesReservations());
-        appeler(get("/reservations/" + id)).andExpect(jsonPath("$.statut").value("EXPIREE"));
-        appeler(post("/reservations/" + id + "/confirmations")).andExpect(status().isConflict());
-        appeler(post("/reservations/" + id + "/annulations")).andExpect(status().isConflict());
+        appeler(get("/api/v1/reservations/" + id)).andExpect(jsonPath("$.statut").value("EXPIREE"));
+        appeler(post("/api/v1/reservations/" + id + "/confirmations")).andExpect(status().isConflict());
+        appeler(post("/api/v1/reservations/" + id + "/annulations")).andExpect(status().isConflict());
         reserver("k2", chambre.getId(), 1, "2027-07-14", "2027-07-16").andExpect(status().isCreated());
     }
 
@@ -239,21 +239,21 @@ class ReservationHotelTest {
     void parametresInvalidesDonnent400ProblemJson() throws Exception {
         Chambre chambre = chambre(2, "100.000");
         String debut = "\"dateDebut\":\"2027-07-14\",\"dateFin\":\"2027-07-16\"}";
-        appeler(post("/reservations").header("Idempotency-Key", "k1").contentType(MediaType.APPLICATION_JSON)
+        appeler(post("/api/v1/reservations").header("Idempotency-Key", "k1").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"chambreId\":" + chambre.getId() + ",\"nombre\":\"deux\"," + debut))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.title").exists())
                 .andExpect(jsonPath("$.detail").exists())
-                .andExpect(jsonPath("$.instance").value("/reservations"));
-        appeler(post("/reservations").header("Idempotency-Key", "k2").contentType(MediaType.APPLICATION_JSON)
+                .andExpect(jsonPath("$.instance").value("/api/v1/reservations"));
+        appeler(post("/api/v1/reservations").header("Idempotency-Key", "k2").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"chambreId\":" + chambre.getId() + ",\"nombre\":0," + debut)).andExpect(status().isBadRequest());
-        appeler(post("/reservations").header("Idempotency-Key", "k3").contentType(MediaType.APPLICATION_JSON)
+        appeler(post("/api/v1/reservations").header("Idempotency-Key", "k3").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"chambreId\":" + chambre.getId() + ",\"nombre\":11," + debut)).andExpect(status().isBadRequest());
-        appeler(post("/reservations").header("Idempotency-Key", "k4").contentType(MediaType.APPLICATION_JSON)
+        appeler(post("/api/v1/reservations").header("Idempotency-Key", "k4").contentType(MediaType.APPLICATION_JSON)
                 .content("{pas du json")).andExpect(status().isBadRequest());
-        appeler(post("/reservations").header("Idempotency-Key", "k5").contentType(MediaType.APPLICATION_JSON)
+        appeler(post("/api/v1/reservations").header("Idempotency-Key", "k5").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"chambreId\":99999,\"nombre\":1," + debut)).andExpect(status().isNotFound());
     }
 
@@ -262,12 +262,12 @@ class ReservationHotelTest {
         Chambre chambre = chambre(5, "100.000");
         String id = identifiant(reserver("cle-recherchee", chambre.getId(), 1, "2027-07-14", "2027-07-16"));
         reserver("autre", chambre.getId(), 1, "2027-07-14", "2027-07-16").andExpect(status().isCreated());
-        appeler(get("/reservations").param("cle", "cle-recherchee")).andExpect(status().isOk())
+        appeler(get("/api/v1/reservations").param("cle", "cle-recherchee")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(id));
-        appeler(get("/reservations").param("statut", "EN_ATTENTE").param("chambreId", String.valueOf(chambre.getId())))
+        appeler(get("/api/v1/reservations").param("statut", "EN_ATTENTE").param("chambreId", String.valueOf(chambre.getId())))
                 .andExpect(jsonPath("$.length()").value(2));
-        appeler(get("/reservations").param("statut", "BIZARRE")).andExpect(status().isBadRequest());
-        appeler(get("/reservations").param("cle", "inexistante")).andExpect(jsonPath("$.length()").value(0));
+        appeler(get("/api/v1/reservations").param("statut", "BIZARRE")).andExpect(status().isBadRequest());
+        appeler(get("/api/v1/reservations").param("cle", "inexistante")).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
@@ -324,11 +324,11 @@ class ReservationHotelTest {
     @Test
     void disponibilitesValidation() throws Exception {
         Chambre chambre = chambre(2, "100.000");
-        String base = "/chambres/" + chambre.getId() + "/disponibilites";
+        String base = "/api/v1/chambres/" + chambre.getId() + "/disponibilites";
         appeler(get(base).param("debut", "2027-07-14").param("fin", "2027-08-20")).andExpect(status().isBadRequest());
         appeler(get(base).param("debut", "bidon").param("fin", "2027-08-20")).andExpect(status().isBadRequest());
         appeler(get(base).param("debut", "2027-07-14")).andExpect(status().isBadRequest());
-        appeler(get("/chambres/9999/disponibilites").param("debut", "2027-07-14").param("fin", "2027-07-15"))
+        appeler(get("/api/v1/chambres/9999/disponibilites").param("debut", "2027-07-14").param("fin", "2027-07-15"))
                 .andExpect(status().isNotFound());
     }
 
@@ -337,10 +337,10 @@ class ReservationHotelTest {
         Chambre chambre = chambre(3, "100.000");
         reserver("k1", chambre.getId(), 2, "2027-07-14", "2027-07-16").andExpect(status().isCreated());
         String corps = "{\"type\":\"Double\",\"capacite\":2,\"nombreTotal\":1,\"prix\":100}";
-        appeler(put("/chambres/" + chambre.getId()).contentType(MediaType.APPLICATION_JSON).content(corps))
+        appeler(put("/api/v1/chambres/" + chambre.getId()).contentType(MediaType.APPLICATION_JSON).content(corps))
                 .andExpect(status().isConflict());
         String corpsOk = "{\"type\":\"Suite\",\"capacite\":2,\"nombreTotal\":2,\"prix\":120.5}";
-        appeler(put("/chambres/" + chambre.getId()).contentType(MediaType.APPLICATION_JSON).content(corpsOk))
+        appeler(put("/api/v1/chambres/" + chambre.getId()).contentType(MediaType.APPLICATION_JSON).content(corpsOk))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.type").value("Suite"))
                 .andExpect(jsonPath("$.nombreTotal").value(2));
     }
@@ -349,15 +349,15 @@ class ReservationHotelTest {
     void supprimerUneChambreAvecReservationsDonne409() throws Exception {
         Chambre chambre = chambre(3, "100.000");
         reserver("k1", chambre.getId(), 1, "2027-07-14", "2027-07-16").andExpect(status().isCreated());
-        appeler(delete("/chambres/" + chambre.getId())).andExpect(status().isConflict());
+        appeler(delete("/api/v1/chambres/" + chambre.getId())).andExpect(status().isConflict());
         Chambre libre = chambre(1, "50.000");
-        appeler(delete("/chambres/" + libre.getId())).andExpect(status().isNoContent());
-        appeler(delete("/chambres/" + libre.getId())).andExpect(status().isNotFound());
+        appeler(delete("/api/v1/chambres/" + libre.getId())).andExpect(status().isNoContent());
+        appeler(delete("/api/v1/chambres/" + libre.getId())).andExpect(status().isNotFound());
     }
 
     @Test
     void crudChambreEtValidation() throws Exception {
-        appeler(post("/chambres").contentType(MediaType.APPLICATION_JSON)
+        appeler(post("/api/v1/chambres").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"type\":\"Double\",\"capacite\":2,\"nombreTotal\":4,\"prix\":99.5}"))
                 .andExpect(status().isCreated()).andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.prix").value(99.5));
@@ -369,28 +369,28 @@ class ReservationHotelTest {
             "{\"type\":\"Double\",\"capacite\":2,\"nombreTotal\":\"4\",\"prix\":10}"
         };
         for (String corps : invalides) {
-            appeler(post("/chambres").contentType(MediaType.APPLICATION_JSON).content(corps)).andExpect(status().isBadRequest());
+            appeler(post("/api/v1/chambres").contentType(MediaType.APPLICATION_JSON).content(corps)).andExpect(status().isBadRequest());
         }
-        appeler(get("/chambres/99999")).andExpect(status().isNotFound());
-        appeler(get("/chambres").param("size", "500")).andExpect(status().isBadRequest());
-        appeler(get("/chambres").param("type", "Double")).andExpect(status().isOk())
+        appeler(get("/api/v1/chambres/99999")).andExpect(status().isNotFound());
+        appeler(get("/api/v1/chambres").param("size", "500")).andExpect(status().isBadRequest());
+        appeler(get("/api/v1/chambres").param("type", "Double")).andExpect(status().isOk())
                 .andExpect(header().string("X-Total-Count", "1"));
     }
 
     @Test
     void securiteEtTypesDeContenu() throws Exception {
-        mvc.perform(get("/chambres")).andExpect(status().isUnauthorized())
+        mvc.perform(get("/api/v1/chambres")).andExpect(status().isUnauthorized())
                 .andExpect(header().string("WWW-Authenticate", "ApiKey"))
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"));
-        mvc.perform(get("/chambres").header("X-API-Key", "mauvaise")).andExpect(status().isUnauthorized());
-        appeler(get("/chambres")).andExpect(status().isOk());
-        appeler(post("/chambres").contentType(MediaType.TEXT_PLAIN).content("abc")).andExpect(status().isUnsupportedMediaType());
-        appeler(get("/chambres").accept(MediaType.APPLICATION_XML)).andExpect(status().isNotAcceptable());
+        mvc.perform(get("/api/v1/chambres").header("X-API-Key", "mauvaise")).andExpect(status().isUnauthorized());
+        appeler(get("/api/v1/chambres")).andExpect(status().isOk());
+        appeler(post("/api/v1/chambres").contentType(MediaType.TEXT_PLAIN).content("abc")).andExpect(status().isUnsupportedMediaType());
+        appeler(get("/api/v1/chambres").accept(MediaType.APPLICATION_XML)).andExpect(status().isNotAcceptable());
     }
 
     @Test
     void identifiantDeCorrelation() throws Exception {
-        appeler(get("/chambres").header("X-Correlation-ID", "abc-123")).andExpect(header().string("X-Correlation-ID", "abc-123"));
-        appeler(get("/chambres").header("X-Correlation-ID", "mauvais id!")).andExpect(header().exists("X-Correlation-ID"));
+        appeler(get("/api/v1/chambres").header("X-Correlation-ID", "abc-123")).andExpect(header().string("X-Correlation-ID", "abc-123"));
+        appeler(get("/api/v1/chambres").header("X-Correlation-ID", "mauvais id!")).andExpect(header().exists("X-Correlation-ID"));
     }
 }

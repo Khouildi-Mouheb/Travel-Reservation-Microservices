@@ -1,0 +1,6 @@
+Comparaison entre openapi.yaml (écrit à la main) et /v3/api-docs (déduit du code par springdoc), services réels
+orchestrateur 8 opérations ; contrat seul : [] ; code seul : [] ; paramètres : conformes
+vol 10 opérations ; contrat seul : [] ; code seul : [] ; paramètres : conformes
+hotel-robuste 11 opérations ; contrat seul : [] ; code seul : [] ; paramètres : conformes
+paiement 10 opérations ; contrat seul : [] ; code seul : [] ; paramètres : conformes
+hotel-simple 10 opérations ; contrat seul : [] ; code seul : [] ; paramètres : conformes

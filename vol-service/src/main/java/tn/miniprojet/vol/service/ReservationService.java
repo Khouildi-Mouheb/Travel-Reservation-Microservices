@@ -5,7 +5,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -21,6 +20,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
+import tn.miniprojet.vol.dto.ReservationRequete;
 import tn.miniprojet.vol.model.ReservationVol;
 import tn.miniprojet.vol.model.Statut;
 import tn.miniprojet.vol.model.Vol;
@@ -51,10 +51,13 @@ public class ReservationService {
         this.unitesMax = unitesMax;
     }
 
-    public ResultatReservation reserver(String cle, Map<String, Object> corps) {
+    public ResultatReservation reserver(String cle, ReservationRequete demande) {
         verifierCle(cle);
-        long volId = Saisie.entierLong(corps, "volId", 1, Long.MAX_VALUE);
-        int nombre = Saisie.entier(corps, "nombre", 1, unitesMax);
+        long volId = demande.volId();
+        int nombre = demande.nombre();
+        if (nombre > unitesMax) {
+            throw Saisie.erreur("Le champ 'nombre' ne doit pas dépasser " + unitesMax);
+        }
         String empreinte = Empreinte.sha256(volId + ":" + nombre);
 
         Optional<ReservationVol> existante = reservations.findByCleIdempotence(cle);
@@ -76,35 +79,19 @@ public class ReservationService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ReservationVol> lister(String volId, String statut, String cle, String page, String size) {
-        long vol = 0;
-        if (volId != null && !volId.isBlank()) {
-            try {
-                vol = Long.parseLong(volId.trim());
-            } catch (NumberFormatException e) {
-                throw Saisie.erreur("Le paramètre 'volId' doit être un nombre entier");
-            }
-            if (vol < 1) {
-                throw Saisie.erreur("Le paramètre 'volId' doit être positif");
-            }
-        }
-        String statutFiltre = statut == null ? "" : statut.trim();
-        if (!statutFiltre.isEmpty() && !Statut.TOUS.contains(statutFiltre)) {
-            throw Saisie.erreur("Le paramètre 'statut' doit valoir " + String.join(", ", Statut.TOUS));
-        }
-        int numero = Saisie.parametre(page, "page", 0, 0, 1_000_000);
-        int taille = Saisie.parametre(size, "size", 20, 1, 100);
-        String cleFiltre = cle == null ? "" : cle.trim();
-        return reservations.chercher(vol, statutFiltre, cleFiltre, PageRequest.of(numero, taille, Sort.by("creeA", "id")));
+    public Page<ReservationVol> lister(Long volId, String statut, String cle, int page, int size) {
+        return reservations.chercher(volId == null ? 0 : volId, statut, cle.trim(), PageRequest.of(page, size, Sort.by("creeA", "id")));
     }
 
     @Transactional
-    public ReservationVol confirmer(String id) {
-        if (reservations.confirmer(id, maintenant()) == 1) {
+    public ReservationVol confirmer(String id, String ifMatch) {
+        int version = Etag.versionAttendue(ifMatch, id);
+        if (reservations.confirmer(id, maintenant(), version) == 1) {
             log.info("Réservation {} confirmée", id);
             return lire(id);
         }
         ReservationVol reservation = lire(id);
+        Etag.verifier(version, reservation.getVersion());
         if (Statut.CONFIRMEE.equals(reservation.getStatut())) {
             log.info("Confirmation rejouée pour la réservation {}", id);
             return reservation;
@@ -118,14 +105,16 @@ public class ReservationService {
     }
 
     @Transactional
-    public ReservationVol annuler(String id) {
-        if (reservations.annuler(id, maintenant()) == 1) {
+    public ReservationVol annuler(String id, String ifMatch) {
+        int version = Etag.versionAttendue(ifMatch, id);
+        if (reservations.annuler(id, maintenant(), version) == 1) {
             ReservationVol reservation = lire(id);
             vols.rendrePlaces(reservation.getVolId(), reservation.getNombre());
             log.info("Réservation {} annulée, {} place(s) rendue(s)", id, reservation.getNombre());
             return reservation;
         }
         ReservationVol reservation = lire(id);
+        Etag.verifier(version, reservation.getVersion());
         if (Statut.ANNULEE.equals(reservation.getStatut())) {
             log.info("Annulation rejouée pour la réservation {}", id);
             return reservation;

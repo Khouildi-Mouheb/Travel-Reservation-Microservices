@@ -31,7 +31,7 @@ public class SimulationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest requete) {
-        return !actif || !requete.getRequestURI().startsWith("/reservations");
+        return !actif || !requete.getRequestURI().startsWith("/api/v1/reservations");
     }
 
     @Override

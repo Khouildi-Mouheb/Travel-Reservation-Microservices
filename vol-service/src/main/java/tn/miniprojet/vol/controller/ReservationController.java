@@ -1,11 +1,16 @@
 package tn.miniprojet.vol.controller;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import java.net.URI;
 import java.util.List;
-import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,12 +19,16 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tn.miniprojet.vol.dto.ReservationReponse;
+import tn.miniprojet.vol.dto.ReservationRequete;
 import tn.miniprojet.vol.model.ReservationVol;
+import tn.miniprojet.vol.service.Etag;
 import tn.miniprojet.vol.service.ReservationService;
 import tn.miniprojet.vol.service.ResultatReservation;
 
 @RestController
-@RequestMapping(value = "/reservations", produces = MediaType.APPLICATION_JSON_VALUE)
+@Validated
+@RequestMapping(value = "/api/v1/reservations", produces = MediaType.APPLICATION_JSON_VALUE)
 public class ReservationController {
 
     private final ReservationService service;
@@ -29,40 +38,53 @@ public class ReservationController {
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<ReservationVol> reserver(@RequestHeader(value = "Idempotency-Key", required = false) String cle,
-                                                     @RequestBody Map<String, Object> corps) {
-        ResultatReservation resultat = service.reserver(cle, corps);
+    public ResponseEntity<ReservationReponse> reserver(@RequestHeader(value = "Idempotency-Key", required = false) String cle,
+                                                     @Valid @RequestBody ReservationRequete demande) {
+        ResultatReservation resultat = service.reserver(cle, demande);
         ReservationVol reservation = resultat.reservation();
         if (resultat.creee()) {
-            return ResponseEntity.created(URI.create("/reservations/" + reservation.getId())).body(reservation);
+            return ResponseEntity.created(URI.create("/api/v1/reservations/" + reservation.getId()))
+                    .eTag(etag(reservation)).body(ReservationReponse.de(reservation));
         }
-        return ResponseEntity.ok(reservation);
+        return repondre(reservation);
     }
 
     @GetMapping("/{id}")
-    public ReservationVol lire(@PathVariable String id) {
-        return service.lire(id);
+    public ResponseEntity<ReservationReponse> lire(@PathVariable String id) {
+        return repondre(service.lire(id));
     }
 
     @GetMapping
-    public ResponseEntity<List<ReservationVol>> lister(@RequestParam(required = false) String volId,
-                                                         @RequestParam(required = false) String statut,
-                                                         @RequestParam(required = false) String cle,
-                                                         @RequestParam(required = false) String page,
-                                                         @RequestParam(required = false) String size) {
+    public ResponseEntity<List<ReservationReponse>> lister(@RequestParam(required = false) @Positive Long volId,
+                                                         @RequestParam(defaultValue = "")
+                                                         @Pattern(regexp = "|EN_ATTENTE|CONFIRMEE|ANNULEE|EXPIREE", message = "doit valoir EN_ATTENTE, CONFIRMEE, ANNULEE, EXPIREE")
+                                                         String statut,
+                                                         @RequestParam(defaultValue = "") String cle,
+                                                         @RequestParam(defaultValue = "0") @Min(0) @Max(1_000_000) int page,
+                                                         @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         Page<ReservationVol> resultat = service.lister(volId, statut, cle, page, size);
         return ResponseEntity.ok()
                 .header("X-Total-Count", String.valueOf(resultat.getTotalElements()))
-                .body(resultat.getContent());
+                .body(resultat.map(ReservationReponse::de).getContent());
     }
 
     @PostMapping("/{id}/confirmations")
-    public ReservationVol confirmer(@PathVariable String id) {
-        return service.confirmer(id);
+    public ResponseEntity<ReservationReponse> confirmer(@PathVariable String id,
+            @RequestHeader(value = "If-Match", required = false) String ifMatch) {
+        return repondre(service.confirmer(id, ifMatch));
     }
 
     @PostMapping("/{id}/annulations")
-    public ReservationVol annuler(@PathVariable String id) {
-        return service.annuler(id);
+    public ResponseEntity<ReservationReponse> annuler(@PathVariable String id,
+            @RequestHeader(value = "If-Match", required = false) String ifMatch) {
+        return repondre(service.annuler(id, ifMatch));
+    }
+
+    private ResponseEntity<ReservationReponse> repondre(ReservationVol reservation) {
+        return ResponseEntity.ok().eTag(etag(reservation)).body(ReservationReponse.de(reservation));
+    }
+
+    private String etag(ReservationVol reservation) {
+        return Etag.de(reservation.getId(), reservation.getVersion());
     }
 }

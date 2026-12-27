@@ -1,0 +1,39 @@
+HTTPS avec le profil tls : 4 services réels (Docker Compose, Java 21), certificat auto-signé de démonstration
+Date : 2026-12-27T21:43:43+01:00 
+
+=== Démarrage ===
+[orchestrateur] Tomcat started on port 8080 (https) with context path '/'
+[vol] Tomcat started on port 8081 (https) with context path '/'
+[hotel] Tomcat started on port 8082 (https) with context path '/'
+[paiement] Tomcat started on port 8083 (https) with context path '/'
+
+=== Certificat vérifié ===
+$ curl --cacert tls/certs/tour-operator.crt https://localhost:18080/sante
+{"vol":{"joignable":true,"disjoncteur":"CLOSED"},"hotel":{"joignable":true,"disjoncteur":"CLOSED"},"paiement":{"joignable":true,"disjoncteur":"CLOSED"}}
+HTTP 200
+
+=== Sans le certificat : refusé ===
+$ curl https://localhost:18080/sante
+erreur curl 60 : curl: (60) schannel: SEC_E_UNTRUSTED_ROOT (0x80090325) - The certificate chain was issued by an authority that is not trusted.
+
+=== HTTP en clair sur le port HTTPS : refusé ===
+$ curl http://localhost:18080/sante
+Bad Request
+This combination of host and port requires TLS.
+
+HTTP 400
+
+=== Swagger UI et contrats ===
+https://localhost:18080 swagger-ui 200 openapi.yaml 200
+https://localhost:18081 swagger-ui 200 openapi.yaml 200
+https://localhost:18082 swagger-ui 200 openapi.yaml 200
+https://localhost:18083 swagger-ui 200 openapi.yaml 200
+
+=== Séjour nominal, tous les appels en HTTPS ===
+POST https://localhost:18080/api/v1/sejours -> 201 CONFIRME 450.5
+VOL_VERIFIER      OK    200
+VOL_RESERVER      OK    201
+HOTEL_RESERVER    OK    201
+PAIEMENT_DEBITER  OK    201
+VOL_CONFIRMER     OK    200
+HOTEL_CONFIRMER   OK    200

@@ -43,11 +43,13 @@
           }
         ],
         "url": {
-          "raw": "{{volUrl}}/vols",
+          "raw": "{{volUrl}}/api/v1/vols",
           "host": [
             "{{volUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "vols"
           ],
           "query": []
@@ -85,11 +87,13 @@
           }
         ],
         "url": {
-          "raw": "{{hotelUrl}}/chambres",
+          "raw": "{{hotelUrl}}/api/v1/chambres",
           "host": [
             "{{hotelUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "chambres"
           ],
           "query": []
@@ -135,11 +139,13 @@
           }
         ],
         "url": {
-          "raw": "{{paiementUrl}}/comptes",
+          "raw": "{{paiementUrl}}/api/v1/comptes",
           "host": [
             "{{paiementUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes"
           ],
           "query": []
@@ -203,11 +209,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/auth/token",
+          "raw": "{{baseUrl}}/api/v1/auth/token",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "auth",
             "token"
           ],
@@ -242,11 +250,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/auth/token",
+          "raw": "{{baseUrl}}/api/v1/auth/token",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "auth",
             "token"
           ],
@@ -281,11 +291,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/auth/token",
+          "raw": "{{baseUrl}}/api/v1/auth/token",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "auth",
             "token"
           ],
@@ -319,11 +331,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/auth/token",
+          "raw": "{{baseUrl}}/api/v1/auth/token",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "auth",
             "token"
           ],
@@ -377,11 +391,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours",
+          "raw": "{{baseUrl}}/api/v1/sejours",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours"
           ],
           "query": []
@@ -423,11 +439,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours",
+          "raw": "{{baseUrl}}/api/v1/sejours",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours"
           ],
           "query": []
@@ -468,11 +486,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours",
+          "raw": "{{baseUrl}}/api/v1/sejours",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours"
           ],
           "query": []
@@ -505,11 +525,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours/{{sejourId}}",
+          "raw": "{{baseUrl}}/api/v1/sejours/{{sejourId}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours",
             "{{sejourId}}"
           ],
@@ -540,11 +562,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours/{{sejourId}}/journal",
+          "raw": "{{baseUrl}}/api/v1/sejours/{{sejourId}}/journal",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours",
             "{{sejourId}}",
             "journal"
@@ -576,11 +600,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours?statut=CONFIRME",
+          "raw": "{{baseUrl}}/api/v1/sejours?statut=CONFIRME",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours"
           ],
           "query": [
@@ -614,11 +640,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours/{{sejourId}}",
+          "raw": "{{baseUrl}}/api/v1/sejours/{{sejourId}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours",
             "{{sejourId}}"
           ],
@@ -648,11 +676,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours/{{sejourId}}",
+          "raw": "{{baseUrl}}/api/v1/sejours/{{sejourId}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours",
             "{{sejourId}}"
           ],
@@ -690,11 +720,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours",
+          "raw": "{{baseUrl}}/api/v1/sejours",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours"
           ],
           "query": []
@@ -722,11 +754,13 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/sejours",
+          "raw": "{{baseUrl}}/api/v1/sejours",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours"
           ],
           "query": []
@@ -755,11 +789,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours",
+          "raw": "{{baseUrl}}/api/v1/sejours",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours"
           ],
           "query": []
@@ -806,11 +842,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours",
+          "raw": "{{baseUrl}}/api/v1/sejours",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours"
           ],
           "query": []
@@ -860,11 +898,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours",
+          "raw": "{{baseUrl}}/api/v1/sejours",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours"
           ],
           "query": []
@@ -901,11 +941,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours",
+          "raw": "{{baseUrl}}/api/v1/sejours",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours"
           ],
           "query": []
@@ -946,11 +988,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours",
+          "raw": "{{baseUrl}}/api/v1/sejours",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours"
           ],
           "query": []
@@ -991,11 +1035,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours",
+          "raw": "{{baseUrl}}/api/v1/sejours",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours"
           ],
           "query": []
@@ -1029,11 +1075,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours/{{sejourId}}/annulations",
+          "raw": "{{baseUrl}}/api/v1/sejours/{{sejourId}}/annulations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours",
             "{{sejourId}}",
             "annulations"
@@ -1064,11 +1112,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours/{{sejourId}}/annulations",
+          "raw": "{{baseUrl}}/api/v1/sejours/{{sejourId}}/annulations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours",
             "{{sejourId}}",
             "annulations"
@@ -1099,16 +1149,67 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sejours/00000000-0000-0000-0000-000000000000",
+          "raw": "{{baseUrl}}/api/v1/sejours/00000000-0000-0000-0000-000000000000",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "sejours",
             "00000000-0000-0000-0000-000000000000"
           ],
           "query": []
         }
+      }
+    },
+    {
+      "name": "25. Métriques (administrateur)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Mesures présentes', function () { var m = pm.response.json(); pm.expect(m.sejours).to.not.be.empty; pm.expect(m.etapes).to.not.be.empty; });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAdmin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/metriques"
+      }
+    },
+    {
+      "name": "26. Métriques interdites à un client (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 403', function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/metriques"
       }
     }
   ],

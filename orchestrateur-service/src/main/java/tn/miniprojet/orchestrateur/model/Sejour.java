@@ -1,207 +1,77 @@
 package tn.miniprojet.orchestrateur.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.Version;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.util.UUID;
+import tn.miniprojet.orchestrateur.dto.DemandeSejour;
 
+/** Un séjour et son avancement. Champs publics pour rester court. */
 @Entity
 public class Sejour {
 
-    private static final String FORMAT_DATE_HEURE = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'";
-
     @Id
-    private String id;
-    private String cleIdempotence;
-    @JsonIgnore
-    private String empreinte;
-    private String clientId;
-    private String statut;
-    private String cause;
-    private Long volId;
-    private int nombrePlaces;
-    private Long chambreId;
-    private int nombreChambres;
-    private LocalDate dateDebut;
-    private LocalDate dateFin;
-    private String compteNumero;
-    private String resaVolId;
-    private String resaHotelId;
-    private String transactionId;
-    private BigDecimal montantTotal;
-    @JsonIgnore
-    @Column(name = "verrou_jusqua", insertable = false, updatable = false)
-    private LocalDateTime verrouJusqua;
-    @Column(name = "tentatives_reprise", insertable = false, updatable = false)
-    private int tentativesReprise;
+    public UUID id;
+    /** Verrou optimiste : deux traitements simultanés du même séjour sont impossibles. */
+    @Version
+    public Long version;
+    public String clientId;
+    public String cleIdempotence;
+    @Enumerated(EnumType.STRING)
+    public Statut statut;
+    public String cause;
+    public String detail;
+
+    public Long volId;
+    public int nombrePlaces;
+    public Long chambreId;
+    public int nombreChambres;
+    public LocalDate dateDebut;
+    public LocalDate dateFin;
+    public String compteNumero;
+
+    public String resaVolId;
+    public String resaHotelId;
+    public String transactionId;
+    public BigDecimal montantVol;
+    public BigDecimal montantHotel;
+
+    public Long dureeMs;
     @Column(name = "cree_a")
-    @JsonFormat(pattern = FORMAT_DATE_HEURE)
-    private LocalDateTime creeA;
+    public Instant creeA;
     @Column(name = "maj_a")
-    @JsonFormat(pattern = FORMAT_DATE_HEURE)
-    private LocalDateTime majA;
+    public Instant majA;
 
-    public String getId() {
-        return id;
+    protected Sejour() {
     }
 
-    public void setId(String id) {
-        this.id = id;
-    }
-
-    public String getCleIdempotence() {
-        return cleIdempotence;
-    }
-
-    public void setCleIdempotence(String cleIdempotence) {
-        this.cleIdempotence = cleIdempotence;
-    }
-
-    public String getEmpreinte() {
-        return empreinte;
-    }
-
-    public void setEmpreinte(String empreinte) {
-        this.empreinte = empreinte;
-    }
-
-    public String getClientId() {
-        return clientId;
-    }
-
-    public void setClientId(String clientId) {
+    public Sejour(String clientId, String cle, DemandeSejour d) {
+        id = UUID.randomUUID();
         this.clientId = clientId;
+        cleIdempotence = cle;
+        statut = Statut.EN_COURS;
+        volId = d.volId();
+        nombrePlaces = d.nombrePlaces();
+        chambreId = d.chambreId();
+        nombreChambres = d.nombreChambres();
+        dateDebut = d.dateDebut();
+        dateFin = d.dateFin();
+        compteNumero = d.compteNumero();
+        creeA = Instant.now();
+        majA = creeA;
     }
 
-    public String getStatut() {
-        return statut;
+    public DemandeSejour demande() {
+        return new DemandeSejour(volId, nombrePlaces, chambreId, nombreChambres, dateDebut, dateFin, compteNumero);
     }
 
-    public void setStatut(String statut) {
-        this.statut = statut;
-    }
-
-    public String getCause() {
-        return cause;
-    }
-
-    public void setCause(String cause) {
-        this.cause = cause;
-    }
-
-    public Long getVolId() {
-        return volId;
-    }
-
-    public void setVolId(Long volId) {
-        this.volId = volId;
-    }
-
-    public int getNombrePlaces() {
-        return nombrePlaces;
-    }
-
-    public void setNombrePlaces(int nombrePlaces) {
-        this.nombrePlaces = nombrePlaces;
-    }
-
-    public Long getChambreId() {
-        return chambreId;
-    }
-
-    public void setChambreId(Long chambreId) {
-        this.chambreId = chambreId;
-    }
-
-    public int getNombreChambres() {
-        return nombreChambres;
-    }
-
-    public void setNombreChambres(int nombreChambres) {
-        this.nombreChambres = nombreChambres;
-    }
-
-    public LocalDate getDateDebut() {
-        return dateDebut;
-    }
-
-    public void setDateDebut(LocalDate dateDebut) {
-        this.dateDebut = dateDebut;
-    }
-
-    public LocalDate getDateFin() {
-        return dateFin;
-    }
-
-    public void setDateFin(LocalDate dateFin) {
-        this.dateFin = dateFin;
-    }
-
-    public String getCompteNumero() {
-        return compteNumero;
-    }
-
-    public void setCompteNumero(String compteNumero) {
-        this.compteNumero = compteNumero;
-    }
-
-    public String getResaVolId() {
-        return resaVolId;
-    }
-
-    public void setResaVolId(String resaVolId) {
-        this.resaVolId = resaVolId;
-    }
-
-    public String getResaHotelId() {
-        return resaHotelId;
-    }
-
-    public void setResaHotelId(String resaHotelId) {
-        this.resaHotelId = resaHotelId;
-    }
-
-    public String getTransactionId() {
-        return transactionId;
-    }
-
-    public void setTransactionId(String transactionId) {
-        this.transactionId = transactionId;
-    }
-
-    public BigDecimal getMontantTotal() {
-        return montantTotal;
-    }
-
-    public void setMontantTotal(BigDecimal montantTotal) {
-        this.montantTotal = montantTotal;
-    }
-
-    public LocalDateTime getVerrouJusqua() {
-        return verrouJusqua;
-    }
-
-    public int getTentativesReprise() {
-        return tentativesReprise;
-    }
-
-    public LocalDateTime getCreeA() {
-        return creeA;
-    }
-
-    public void setCreeA(LocalDateTime creeA) {
-        this.creeA = creeA;
-    }
-
-    public LocalDateTime getMajA() {
-        return majA;
-    }
-
-    public void setMajA(LocalDateTime majA) {
-        this.majA = majA;
+    public BigDecimal montantTotal() {
+        return montantVol == null || montantHotel == null ? null : montantVol.add(montantHotel);
     }
 }

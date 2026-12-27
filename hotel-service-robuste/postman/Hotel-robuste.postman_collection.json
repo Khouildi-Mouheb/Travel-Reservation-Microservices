@@ -31,11 +31,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/chambres",
+          "raw": "{{baseUrl}}/api/v1/chambres",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "chambres"
           ],
           "query": []
@@ -72,11 +74,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/chambres",
+          "raw": "{{baseUrl}}/api/v1/chambres",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "chambres"
           ],
           "query": []
@@ -109,11 +113,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/chambres/{{chambreId}}",
+          "raw": "{{baseUrl}}/api/v1/chambres/{{chambreId}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "chambres",
             "{{chambreId}}"
           ],
@@ -143,11 +149,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/chambres/999999",
+          "raw": "{{baseUrl}}/api/v1/chambres/999999",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "chambres",
             "999999"
           ],
@@ -198,11 +206,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -244,11 +254,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -289,11 +301,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -330,11 +344,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -375,11 +391,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -420,11 +438,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -465,11 +485,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -503,11 +525,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/chambres/{{chambreId}}/disponibilites?debut=2031-07-14&fin=2031-07-16",
+          "raw": "{{baseUrl}}/api/v1/chambres/{{chambreId}}/disponibilites?debut=2031-07-14&fin=2031-07-16",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "chambres",
             "{{chambreId}}",
             "disponibilites"
@@ -548,11 +572,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations/{{resaId}}/confirmations",
+          "raw": "{{baseUrl}}/api/v1/reservations/{{resaId}}/confirmations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations",
             "{{resaId}}",
             "confirmations"
@@ -583,11 +609,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations/{{resaId}}/confirmations",
+          "raw": "{{baseUrl}}/api/v1/reservations/{{resaId}}/confirmations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations",
             "{{resaId}}",
             "confirmations"
@@ -627,11 +655,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -665,11 +695,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations?cle={{cle}}",
+          "raw": "{{baseUrl}}/api/v1/reservations?cle={{cle}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": [
@@ -704,11 +736,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations/{{resaId}}/annulations",
+          "raw": "{{baseUrl}}/api/v1/reservations/{{resaId}}/annulations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations",
             "{{resaId}}",
             "annulations"
@@ -739,11 +773,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations/{{resaId}}/annulations",
+          "raw": "{{baseUrl}}/api/v1/reservations/{{resaId}}/annulations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations",
             "{{resaId}}",
             "annulations"
@@ -774,11 +810,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations/inconnue",
+          "raw": "{{baseUrl}}/api/v1/reservations/inconnue",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations",
             "inconnue"
           ],
@@ -808,11 +846,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/chambres/{{chambreId}}",
+          "raw": "{{baseUrl}}/api/v1/chambres/{{chambreId}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "chambres",
             "{{chambreId}}"
           ],
@@ -837,11 +877,13 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/chambres",
+          "raw": "{{baseUrl}}/api/v1/chambres",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "chambres"
           ],
           "query": []
