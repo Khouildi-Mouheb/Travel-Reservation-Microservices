@@ -1,0 +1,518 @@
+openapi: 3.1.1
+info:
+  title: Service Paiement
+  version: 1.0.0
+  description: Comptes et journal de transactions (débit, crédit, ajustement, annulation) sûrs à rappeler grâce à la clé d'idempotence.
+servers:
+  - url: http://localhost:8083
+security:
+  - ApiKeyAuth: []
+paths:
+  /comptes:
+    post:
+      summary: Créer un compte
+      operationId: creerCompte
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompteEntree'
+      responses:
+        '201':
+          description: Compte créé
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Compte'
+        '400':
+          $ref: '#/components/responses/RequeteInvalide'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '409':
+          $ref: '#/components/responses/Conflit'
+        '415':
+          $ref: '#/components/responses/TypeNonSupporte'
+    get:
+      summary: Lister les comptes
+      operationId: listerComptes
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Liste triée par numéro
+          headers:
+            X-Total-Count:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Compte'
+        '400':
+          $ref: '#/components/responses/RequeteInvalide'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '406':
+          $ref: '#/components/responses/NonAcceptable'
+  /comptes/{numero}:
+    parameters:
+      - $ref: '#/components/parameters/Numero'
+    get:
+      summary: Lire un compte et son solde
+      operationId: lireCompte
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: Le compte
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Compte'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '404':
+          $ref: '#/components/responses/Introuvable'
+    put:
+      summary: Remplacer le solde (crée une transaction AJUSTEMENT si le solde change)
+      operationId: remplacerSolde
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SoldeEntree'
+      responses:
+        '200':
+          description: Solde remplacé (ou inchangé)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Compte'
+        '400':
+          $ref: '#/components/responses/RequeteInvalide'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '404':
+          $ref: '#/components/responses/Introuvable'
+        '415':
+          $ref: '#/components/responses/TypeNonSupporte'
+    delete:
+      summary: Supprimer un compte sans transaction
+      operationId: supprimerCompte
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '204':
+          description: Compte supprimé
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '404':
+          $ref: '#/components/responses/Introuvable'
+        '409':
+          $ref: '#/components/responses/Conflit'
+  /comptes/{numero}/debits:
+    post:
+      summary: Débiter un compte (idempotent)
+      operationId: debiter
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Numero'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/SimulateDelay'
+        - $ref: '#/components/parameters/SimulateStatus'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MontantEntree'
+      responses:
+        '200':
+          description: Rejeu de la même demande, le solde n'est pas touché
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+        '201':
+          description: Débit réussi
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+        '400':
+          $ref: '#/components/responses/RequeteInvalide'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '404':
+          $ref: '#/components/responses/Introuvable'
+        '409':
+          $ref: '#/components/responses/Conflit'
+        '415':
+          $ref: '#/components/responses/TypeNonSupporte'
+        '422':
+          $ref: '#/components/responses/CleReutilisee'
+        '503':
+          $ref: '#/components/responses/PanneSimulee'
+  /comptes/{numero}/credits:
+    post:
+      summary: Créditer un compte (idempotent)
+      operationId: crediter
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Numero'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/SimulateDelay'
+        - $ref: '#/components/parameters/SimulateStatus'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MontantEntree'
+      responses:
+        '200':
+          description: Rejeu de la même demande
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+        '201':
+          description: Crédit réussi
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+        '400':
+          $ref: '#/components/responses/RequeteInvalide'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '404':
+          $ref: '#/components/responses/Introuvable'
+        '415':
+          $ref: '#/components/responses/TypeNonSupporte'
+        '422':
+          $ref: '#/components/responses/CleReutilisee'
+        '503':
+          $ref: '#/components/responses/PanneSimulee'
+  /transactions:
+    get:
+      summary: Lister les transactions
+      operationId: listerTransactions
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: compteNumero
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [DEBIT, CREDIT, AJUSTEMENT]
+        - name: statut
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [REUSSIE, REFUSEE, ANNULEE]
+        - name: cle
+          in: query
+          required: false
+          description: Clé d'idempotence exacte
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Liste des transactions
+          headers:
+            X-Total-Count:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Transaction'
+        '400':
+          $ref: '#/components/responses/RequeteInvalide'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+  /transactions/{id}:
+    get:
+      summary: Lire une transaction
+      operationId: lireTransaction
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TransactionId'
+      responses:
+        '200':
+          description: La transaction
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '404':
+          $ref: '#/components/responses/Introuvable'
+  /transactions/{id}/annulations:
+    post:
+      summary: Annuler une transaction (action inverse, idempotente)
+      operationId: annulerTransaction
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TransactionId'
+        - $ref: '#/components/parameters/SimulateDelay'
+        - $ref: '#/components/parameters/SimulateStatus'
+      responses:
+        '200':
+          description: Transaction annulée (ou déjà annulée)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '404':
+          $ref: '#/components/responses/Introuvable'
+        '409':
+          $ref: '#/components/responses/Conflit'
+        '503':
+          $ref: '#/components/responses/PanneSimulee'
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  parameters:
+    Numero:
+      name: numero
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 20
+        pattern: '^[A-Za-z0-9-]+$'
+    TransactionId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        maxLength: 100
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      schema:
+        type: string
+        maxLength: 64
+        pattern: '^[A-Za-z0-9._-]+$'
+    SimulateDelay:
+      name: X-Simulate-Delay-Ms
+      in: header
+      required: false
+      description: Actif seulement si la simulation est activée (maximum 30000)
+      schema:
+        type: integer
+        maximum: 30000
+    SimulateStatus:
+      name: X-Simulate-Status
+      in: header
+      required: false
+      description: Actif seulement si la simulation est activée
+      schema:
+        type: integer
+        enum: [500, 503, 504]
+  responses:
+    RequeteInvalide:
+      description: Corps, paramètre ou en-tête invalide ou manquant
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NonAuthentifie:
+      description: Clé d'API absente ou invalide
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Introuvable:
+      description: Ressource inexistante
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflit:
+      description: Conflit avec l'état métier (solde insuffisant, compte existant, transition interdite, transactions liées)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    CleReutilisee:
+      description: Clé d'idempotence déjà utilisée avec une autre demande
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TypeNonSupporte:
+      description: Type de contenu non supporté
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NonAcceptable:
+      description: Type de réponse demandé impossible
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PanneSimulee:
+      description: Panne simulée (500, 503 avec Retry-After, 504)
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+      required: [type, title, status]
+    CompteEntree:
+      type: object
+      required: [numero, solde]
+      properties:
+        numero:
+          type: string
+          minLength: 1
+          maxLength: 20
+          pattern: '^[A-Za-z0-9-]+$'
+        solde:
+          type: number
+          minimum: 0
+    SoldeEntree:
+      type: object
+      required: [solde]
+      properties:
+        solde:
+          type: number
+          minimum: 0
+    Compte:
+      type: object
+      properties:
+        numero:
+          type: string
+        solde:
+          type: number
+    MontantEntree:
+      type: object
+      required: [montant]
+      properties:
+        montant:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1000000
+          description: Nombre JSON, 3 décimales au plus
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        compteNumero:
+          type: string
+        type:
+          type: string
+          enum: [DEBIT, CREDIT, AJUSTEMENT]
+        montant:
+          type: number
+          description: Signé pour un AJUSTEMENT
+        statut:
+          type: string
+          enum: [REUSSIE, REFUSEE, ANNULEE]
+        soldeApres:
+          type: [number, 'null']
+        creeA:
+          type: string
+          format: date-time
+        majA:
+          type: string
+          format: date-time
