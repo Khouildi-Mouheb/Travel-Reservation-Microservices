@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -20,6 +19,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
+import tn.miniprojet.paiement.dto.MontantRequete;
 import tn.miniprojet.paiement.model.Constantes;
 import tn.miniprojet.paiement.model.TransactionPaiement;
 import tn.miniprojet.paiement.repository.CompteRepository;
@@ -46,9 +46,12 @@ public class TransactionService {
         this.montantMax = montantMax;
     }
 
-    public ResultatTransaction operer(String numero, String type, String cle, Map<String, Object> corps) {
+    public ResultatTransaction operer(String numero, String type, String cle, MontantRequete demande) {
         verifierCle(cle);
-        BigDecimal montant = Saisie.decimal(corps, "montant", montantMax, false);
+        BigDecimal montant = demande.montant().setScale(3);
+        if (montant.compareTo(montantMax) > 0) {
+            throw Saisie.erreur("Le champ 'montant' ne doit pas dépasser " + montantMax.toPlainString());
+        }
         String empreinte = Empreinte.sha256(numero + ":" + type + ":" + montant.toPlainString());
 
         Optional<TransactionPaiement> existante = transactions.findByCleIdempotence(cle);
@@ -72,21 +75,9 @@ public class TransactionService {
 
     @Transactional(readOnly = true)
     public Page<TransactionPaiement> lister(String compteNumero, String type, String statut, String cle,
-                                            String page, String size) {
-        String typeFiltre = type == null ? "" : type.trim();
-        if (!typeFiltre.isEmpty() && !Constantes.TYPES.contains(typeFiltre)) {
-            throw Saisie.erreur("Le paramètre 'type' doit valoir " + String.join(", ", Constantes.TYPES));
-        }
-        String statutFiltre = statut == null ? "" : statut.trim();
-        if (!statutFiltre.isEmpty() && !Constantes.STATUTS.contains(statutFiltre)) {
-            throw Saisie.erreur("Le paramètre 'statut' doit valoir " + String.join(", ", Constantes.STATUTS));
-        }
-        int numero = Saisie.parametre(page, "page", 0, 0, 1_000_000);
-        int taille = Saisie.parametre(size, "size", 20, 1, 100);
-        String compteFiltre = compteNumero == null ? "" : compteNumero.trim();
-        String cleFiltre = cle == null ? "" : cle.trim();
-        return transactions.chercher(compteFiltre, typeFiltre, statutFiltre, cleFiltre,
-                PageRequest.of(numero, taille, Sort.by("creeA", "id")));
+                                            int page, int size) {
+        return transactions.chercher(compteNumero.trim(), type, statut, cle.trim(),
+                PageRequest.of(page, size, Sort.by("creeA", "id")));
     }
 
     @Transactional

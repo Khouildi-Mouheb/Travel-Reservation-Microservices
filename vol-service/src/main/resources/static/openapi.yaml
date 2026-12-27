@@ -4,18 +4,18 @@ info:
   version: 1.0.0
   description: Gestion des vols et des réservations de places avec un compteur de places disponibles.
 servers:
-  - url: http://localhost:8081
+- url: /api/v1
 security:
-  - ApiKeyAuth: []
+- ApiKeyAuth: []
 paths:
   /vols:
     post:
       summary: Créer un vol
       operationId: creerVol
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CorrelationId'
       requestBody:
         required: true
         content:
@@ -43,20 +43,20 @@ paths:
       summary: Lister les vols
       operationId: listerVols
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - name: depart
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: arrivee
-          in: query
-          required: false
-          schema:
-            type: string
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Size'
+      - name: depart
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: arrivee
+        in: query
+        required: false
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
       responses:
         '200':
           description: Liste triée par id
@@ -78,12 +78,12 @@ paths:
           $ref: '#/components/responses/NonAcceptable'
   /vols/{id}:
     parameters:
-      - $ref: '#/components/parameters/VolId'
+    - $ref: '#/components/parameters/VolId'
     get:
       summary: Lire un vol
       operationId: lireVol
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       responses:
         '200':
           description: Le vol
@@ -99,7 +99,7 @@ paths:
       summary: Remplacer un vol
       operationId: remplacerVol
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       requestBody:
         required: true
         content:
@@ -127,7 +127,7 @@ paths:
       summary: Supprimer un vol sans réservation
       operationId: supprimerVol
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       responses:
         '204':
           description: Vol supprimé
@@ -142,12 +142,12 @@ paths:
       summary: Réserver des places (idempotent)
       operationId: reserver
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/CorrelationId'
-        - $ref: '#/components/parameters/SimulateDelay'
-        - $ref: '#/components/parameters/SimulateStatus'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/SimulateDelay'
+      - $ref: '#/components/parameters/SimulateStatus'
       requestBody:
         required: true
         content:
@@ -161,12 +161,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reservation'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
         '201':
           description: Réservation créée en attente
           headers:
             Location:
               schema:
                 type: string
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -193,27 +198,27 @@ paths:
       summary: Lister les réservations
       operationId: listerReservations
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - name: volId
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-        - name: statut
-          in: query
-          required: false
-          schema:
-            $ref: '#/components/schemas/Statut'
-        - name: cle
-          in: query
-          required: false
-          description: Clé d'idempotence exacte
-          schema:
-            type: string
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Size'
+      - name: volId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: statut
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Statut'
+      - name: cle
+        in: query
+        required: false
+        description: Clé d'idempotence exacte
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
       responses:
         '200':
           description: Liste des réservations
@@ -236,9 +241,10 @@ paths:
       summary: Lire une réservation
       operationId: lireReservation
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReservationId'
+      - $ref: '#/components/parameters/ReservationId'
+      - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: La réservation
@@ -246,6 +252,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reservation'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '304':
+          $ref: '#/components/responses/NonModifie'
         '401':
           $ref: '#/components/responses/NonAuthentifie'
         '404':
@@ -255,11 +266,12 @@ paths:
       summary: Confirmer une réservation (idempotent)
       operationId: confirmer
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReservationId'
-        - $ref: '#/components/parameters/SimulateDelay'
-        - $ref: '#/components/parameters/SimulateStatus'
+      - $ref: '#/components/parameters/ReservationId'
+      - $ref: '#/components/parameters/SimulateDelay'
+      - $ref: '#/components/parameters/SimulateStatus'
+      - $ref: '#/components/parameters/IfMatch'
       responses:
         '200':
           description: Réservation confirmée (ou déjà confirmée)
@@ -267,12 +279,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reservation'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
         '401':
           $ref: '#/components/responses/NonAuthentifie'
         '404':
           $ref: '#/components/responses/Introuvable'
         '409':
           $ref: '#/components/responses/Conflit'
+        '412':
+          $ref: '#/components/responses/PreconditionEchouee'
         '503':
           $ref: '#/components/responses/PanneSimulee'
   /reservations/{id}/annulations:
@@ -280,11 +297,12 @@ paths:
       summary: Annuler une réservation (idempotent)
       operationId: annuler
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReservationId'
-        - $ref: '#/components/parameters/SimulateDelay'
-        - $ref: '#/components/parameters/SimulateStatus'
+      - $ref: '#/components/parameters/ReservationId'
+      - $ref: '#/components/parameters/SimulateDelay'
+      - $ref: '#/components/parameters/SimulateStatus'
+      - $ref: '#/components/parameters/IfMatch'
       responses:
         '200':
           description: Réservation annulée (ou déjà annulée)
@@ -292,12 +310,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reservation'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
         '401':
           $ref: '#/components/responses/NonAuthentifie'
         '404':
           $ref: '#/components/responses/Introuvable'
         '409':
           $ref: '#/components/responses/Conflit'
+        '412':
+          $ref: '#/components/responses/PreconditionEchouee'
         '503':
           $ref: '#/components/responses/PanneSimulee'
 components:
@@ -352,7 +375,7 @@ components:
       schema:
         type: string
         maxLength: 64
-        pattern: '^[A-Za-z0-9._-]+$'
+        pattern: ^[A-Za-z0-9._-]+$
     SimulateDelay:
       name: X-Simulate-Delay-Ms
       in: header
@@ -368,14 +391,39 @@ components:
       description: Actif seulement si la simulation est activée
       schema:
         type: integer
-        enum: [500, 503, 504]
+        enum:
+        - 500
+        - 503
+        - 504
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: 'Facultatif. ETag lu auparavant : la modification est refusée (412) si la ressource a changé
+        depuis'
+      schema:
+        type: string
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: 'Facultatif. ETag déjà connu : réponse 304 sans corps si la ressource n''a pas changé'
+      schema:
+        type: string
   responses:
     RequeteInvalide:
       description: Corps, paramètre ou en-tête invalide ou manquant
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/Problem'
+            $ref: '#/components/schemas/ProblemValidation'
+          example:
+            title: Bad Request
+            status: 400
+            detail: La demande contient des champs invalides
+            errors:
+            - field: nombreTotal
+              message: doit être supérieur ou égal à 1
     NonAuthentifie:
       description: Clé d'API absente ou invalide
       headers:
@@ -393,7 +441,8 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     Conflit:
-      description: Conflit avec l'état métier (plus de places, transition interdite, réservations liées, total inférieur aux places réservées)
+      description: Conflit avec l'état métier (plus de places, transition interdite, réservations liées, total inférieur
+        aux places réservées)
       content:
         application/problem+json:
           schema:
@@ -426,6 +475,17 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    NonModifie:
+      description: La ressource n'a pas changé (sans corps)
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
+    PreconditionEchouee:
+      description: 'If-Match périmé : la ressource a été modifiée entre-temps'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
   schemas:
     Problem:
       type: object
@@ -440,13 +500,25 @@ components:
           type: string
         instance:
           type: string
-      required: [type, title, status]
+      required:
+      - title
+      - status
     Statut:
       type: string
-      enum: [EN_ATTENTE, CONFIRMEE, ANNULEE, EXPIREE]
+      enum:
+      - EN_ATTENTE
+      - CONFIRMEE
+      - ANNULEE
+      - EXPIREE
     VolEntree:
       type: object
-      required: [numeroVol, depart, arrivee, dateDepart, nombreTotal, prix]
+      required:
+      - numeroVol
+      - depart
+      - arrivee
+      - dateDepart
+      - nombreTotal
+      - prix
       properties:
         numeroVol:
           type: string
@@ -473,23 +545,28 @@ components:
           type: number
           exclusiveMinimum: 0
           description: Prix par place, 3 décimales au plus
+          maximum: 1000000
+          multipleOf: 0.001
     Vol:
       allOf:
-        - $ref: '#/components/schemas/VolEntree'
-        - type: object
-          properties:
-            id:
-              type: integer
-              format: int64
-            nombreDispo:
-              type: integer
+      - $ref: '#/components/schemas/VolEntree'
+      - type: object
+        properties:
+          id:
+            type: integer
+            format: int64
+          nombreDispo:
+            type: integer
     ReservationEntree:
       type: object
-      required: [volId, nombre]
+      required:
+      - volId
+      - nombre
       properties:
         volId:
           type: integer
           format: int64
+          minimum: 1
         nombre:
           type: integer
           minimum: 1
@@ -518,3 +595,27 @@ components:
         majA:
           type: string
           format: date-time
+    ProblemValidation:
+      allOf:
+      - $ref: '#/components/schemas/Problem'
+      - type: object
+        properties:
+          errors:
+            type: array
+            description: Un élément par règle non respectée ; absent si le JSON est illisible ou si la règle est
+              métier
+            items:
+              type: object
+              required:
+              - field
+              - message
+              properties:
+                field:
+                  type: string
+                message:
+                  type: string
+  headers:
+    ETag:
+      description: Version de la ressource, sous la forme "<id>-<version>"
+      schema:
+        type: string

@@ -1,13 +1,16 @@
 Projet : hotel-service-robuste
-Date : 2026-12-27T11:47:59+01:00
-Commande : mvn -q test (dans hotel-service-robuste/)
-Java : openjdk version "21.0.13.1" 2026-11-17 LTS
-Maven : Apache Maven 3.9.9 (8e8579a9e76f7d015ee5ec7bfcdc97d260186937)
-Profil : h2 (base en mémoire, mode MariaDB)
+Date : 2026-12-27T20:33:35+00:00
+Commande : mvn test (dans hotel-service-robuste/, conteneur maven:3.9-eclipse-temurin-21)
+Java : openjdk version "21.0.12.1" 2026-08-18 LTS
+Maven : Apache Maven 3.9.16 (2bdd9fddda4b155ebf8000e807eb73fd829a51d5)
+Profil : h2 (H2 en mémoire, mode MariaDB)
 Code de sortie : 0
 
-Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.671 s : tn.miniprojet.hotel.DocumentationTest
-Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.600 s : tn.miniprojet.hotel.ReservationHotelTest
-Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.634 s : tn.miniprojet.hotel.SimulationHotelTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.780 s : tn.miniprojet.hotel.DocumentationTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.650 s : tn.miniprojet.hotel.EtagTest
+Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.711 s : tn.miniprojet.hotel.ReservationHotelTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.590 s : tn.miniprojet.hotel.SimulationHotelTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 14.14 s : tn.miniprojet.hotel.TraceTest
+Tests run: 53, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.963 s : tn.miniprojet.hotel.ValidationTest
 
-TOTAL : Tests run: 28, Failures: 0, Errors: 0, Skipped: 0
+TOTAL : Tests run: 86, Failures: 0, Errors: 0

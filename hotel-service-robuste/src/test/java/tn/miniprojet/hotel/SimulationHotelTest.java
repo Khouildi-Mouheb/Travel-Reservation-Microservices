@@ -36,7 +36,7 @@ class SimulationHotelTest {
 
     @Test
     void panne503AvecRetryAfterSansToucherLaBase() throws Exception {
-        mvc.perform(post("/reservations").header("X-API-Key", "dev-key-change-me")
+        mvc.perform(post("/api/v1/reservations").header("X-API-Key", "dev-key-change-me")
                         .header("Idempotency-Key", "sim-1").header("X-Simulate-Status", "503")
                         .contentType(MediaType.APPLICATION_JSON).content(CORPS))
                 .andExpect(status().isServiceUnavailable())
@@ -47,7 +47,7 @@ class SimulationHotelTest {
 
     @Test
     void statutNonPermisDonne400() throws Exception {
-        mvc.perform(post("/reservations").header("X-API-Key", "dev-key-change-me")
+        mvc.perform(post("/api/v1/reservations").header("X-API-Key", "dev-key-change-me")
                         .header("Idempotency-Key", "sim-2").header("X-Simulate-Status", "418")
                         .contentType(MediaType.APPLICATION_JSON).content(CORPS))
                 .andExpect(status().isBadRequest());
@@ -56,7 +56,7 @@ class SimulationHotelTest {
     @Test
     void lenteurSimulee() throws Exception {
         long debut = System.currentTimeMillis();
-        mvc.perform(post("/reservations").header("X-API-Key", "dev-key-change-me")
+        mvc.perform(post("/api/v1/reservations").header("X-API-Key", "dev-key-change-me")
                         .header("Idempotency-Key", "sim-3").header("X-Simulate-Delay-Ms", "300")
                         .contentType(MediaType.APPLICATION_JSON).content(CORPS))
                 .andExpect(status().isNotFound());

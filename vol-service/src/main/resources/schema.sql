@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS reservation_vol (
   statut VARCHAR(20) NOT NULL,
   cle_idempotence VARCHAR(100) NOT NULL UNIQUE,
   empreinte VARCHAR(64) NOT NULL,
+  version INT NOT NULL,
   cree_a DATETIME(3) NOT NULL,
   expire_a DATETIME(3) NOT NULL,
   maj_a DATETIME(3) NOT NULL,

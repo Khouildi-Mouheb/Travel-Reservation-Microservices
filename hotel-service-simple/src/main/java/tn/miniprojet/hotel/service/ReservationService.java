@@ -5,7 +5,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import tn.miniprojet.hotel.dto.ReservationRequete;
 import tn.miniprojet.hotel.model.Chambre;
 import tn.miniprojet.hotel.model.ReservationHotel;
 import tn.miniprojet.hotel.model.Statut;
@@ -45,11 +45,14 @@ public class ReservationService {
     }
 
     @Transactional
-    public ResultatReservation reserver(String cle, Map<String, Object> corps) {
-        long chambreId = Saisie.entierLong(corps, "chambreId", 1, Long.MAX_VALUE);
-        int nombre = Saisie.entier(corps, "nombre", 1, unitesMax);
-        LocalDate debut = Saisie.date(corps.get("dateDebut"), "dateDebut");
-        LocalDate fin = Saisie.date(corps.get("dateFin"), "dateFin");
+    public ResultatReservation reserver(String cle, ReservationRequete demande) {
+        long chambreId = demande.chambreId();
+        int nombre = demande.nombre();
+        LocalDate debut = demande.dateDebut();
+        LocalDate fin = demande.dateFin();
+        if (nombre > unitesMax) {
+            throw Saisie.erreur("Le champ 'nombre' ne doit pas dépasser " + unitesMax);
+        }
         verifierDates(debut, fin);
         Chambre chambre = chambres.findById(chambreId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Chambre " + chambreId + " introuvable"));
@@ -81,23 +84,8 @@ public class ReservationService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ReservationHotel> lister(String chambreId, String statut, String cle, String page, String size) {
-        long chambre = 0;
-        if (chambreId != null && !chambreId.isBlank()) {
-            try {
-                chambre = Long.parseLong(chambreId.trim());
-            } catch (NumberFormatException e) {
-                throw Saisie.erreur("Le paramètre 'chambreId' doit être un nombre entier");
-            }
-        }
-        String statutFiltre = statut == null ? "" : statut.trim();
-        if (!statutFiltre.isEmpty() && !Statut.TOUS.contains(statutFiltre)) {
-            throw Saisie.erreur("Le paramètre 'statut' doit valoir " + String.join(", ", Statut.TOUS));
-        }
-        int numero = Saisie.parametre(page, "page", 0, 0, 1_000_000);
-        int taille = Saisie.parametre(size, "size", 20, 1, 100);
-        String cleFiltre = cle == null ? "" : cle.trim();
-        return reservations.chercher(chambre, statutFiltre, cleFiltre, PageRequest.of(numero, taille, Sort.by("creeA", "id")));
+    public Page<ReservationHotel> lister(Long chambreId, String statut, String cle, int page, int size) {
+        return reservations.chercher(chambreId == null ? 0 : chambreId, statut, cle.trim(), PageRequest.of(page, size, Sort.by("creeA", "id")));
     }
 
     @Transactional

@@ -1,0 +1,22 @@
+# HTTPS sur les memes ports, apres tls/generer-certificat :
+# TLS_PASSWORD=... docker compose -f docker-compose.yml -f docker-compose.tls.yml up --build
+x-tls: &tls
+  SPRING_PROFILES_ACTIVE: tls
+  TLS_DIR: /certs
+  TLS_PASSWORD: ${TLS_PASSWORD:?Definir TLS_PASSWORD, le mot de passe donne a generer-certificat}
+
+x-service: &service
+  environment: *tls
+  volumes: ["./tls/certs:/certs:ro"]
+
+services:
+  orchestrateur:
+    volumes: ["./tls/certs:/certs:ro"]
+    environment:
+      <<: *tls
+      VOL_URL: https://vol:8081
+      HOTEL_URL: https://hotel:8082
+      PAIEMENT_URL: https://paiement:8083
+  vol: *service
+  hotel: *service
+  paiement: *service

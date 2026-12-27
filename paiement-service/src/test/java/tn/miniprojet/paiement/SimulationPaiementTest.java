@@ -34,7 +34,7 @@ class SimulationPaiementTest {
 
     @Test
     void panne503SurUnDebitSansToucherLaBase() throws Exception {
-        mvc.perform(post("/comptes/C-001/debits").header("X-API-Key", "dev-key-change-me")
+        mvc.perform(post("/api/v1/comptes/C-001/debits").header("X-API-Key", "dev-key-change-me")
                         .header("Idempotency-Key", "sim-1").header("X-Simulate-Status", "503")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"montant\":10}"))
                 .andExpect(status().isServiceUnavailable())
@@ -45,7 +45,7 @@ class SimulationPaiementTest {
     @Test
     void lenteurSimuleeSurUneAnnulation() throws Exception {
         long debut = System.currentTimeMillis();
-        mvc.perform(post("/transactions/inconnue/annulations").header("X-API-Key", "dev-key-change-me")
+        mvc.perform(post("/api/v1/transactions/inconnue/annulations").header("X-API-Key", "dev-key-change-me")
                         .header("X-Simulate-Delay-Ms", "300"))
                 .andExpect(status().isNotFound());
         assertEquals(true, System.currentTimeMillis() - debut >= 300);
@@ -53,7 +53,7 @@ class SimulationPaiementTest {
 
     @Test
     void simulationIgnoreeSurLesAutresRoutes() throws Exception {
-        mvc.perform(post("/comptes").header("X-API-Key", "dev-key-change-me").header("X-Simulate-Status", "503")
+        mvc.perform(post("/api/v1/comptes").header("X-API-Key", "dev-key-change-me").header("X-Simulate-Status", "503")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"numero\":\"S-1\",\"solde\":1}"))
                 .andExpect(status().isCreated());
     }

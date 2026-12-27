@@ -3,9 +3,9 @@ info:
   title: Service Orchestrateur
   version: 1.0.0
   description: Point d'entrée unique. Réserve un séjour (vol, hôtel, paiement) par une saga avec compensation, journalisée
-    et reprenable. Authentification par jeton JWT (POST /auth/token), rôles CLIENT et ADMIN.
+    et reprenable. Authentification par jeton JWT (POST /api/v1/auth/token), rôles CLIENT et ADMIN.
 servers:
-- url: http://localhost:8080
+- url: /api/v1
 security:
 - bearerAuth: []
 paths:
@@ -61,12 +61,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Sejour'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
         '201':
           description: Séjour confirmé
           headers:
             Location:
               schema:
                 type: string
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -77,6 +82,8 @@ paths:
             Location:
               schema:
                 type: string
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -85,6 +92,8 @@ paths:
           $ref: '#/components/responses/RequeteInvalide'
         '401':
           $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/Interdit'
         '409':
           $ref: '#/components/responses/EchecMetier'
         '415':
@@ -93,8 +102,6 @@ paths:
           $ref: '#/components/responses/CleReutilisee'
         '503':
           $ref: '#/components/responses/ServiceIndisponible'
-        '403':
-          $ref: '#/components/responses/Interdit'
     get:
       summary: Lister les séjours (ceux du client, ou tous pour un ADMIN)
       operationId: listerSejours
@@ -138,6 +145,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Sejour'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '304':
+          $ref: '#/components/responses/NonModifie'
         '400':
           $ref: '#/components/responses/RequeteInvalide'
         '401':
@@ -148,6 +160,8 @@ paths:
           $ref: '#/components/responses/Introuvable'
         '406':
           $ref: '#/components/responses/NonAcceptable'
+      parameters:
+      - $ref: '#/components/parameters/IfNoneMatch'
   /sejours/{id}/journal:
     parameters:
     - $ref: '#/components/parameters/SejourId'
@@ -184,12 +198,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Sejour'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
         '202':
           description: Compensation incomplète, la reprise la terminera
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Sejour'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
         '400':
           $ref: '#/components/responses/RequeteInvalide'
         '401':
@@ -200,9 +220,15 @@ paths:
           $ref: '#/components/responses/Introuvable'
         '409':
           $ref: '#/components/responses/EchecMetier'
+        '412':
+          $ref: '#/components/responses/PreconditionEchouee'
         '503':
           $ref: '#/components/responses/ServiceIndisponible'
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
   /sante:
+    servers:
+    - url: /
     get:
       summary: État des services distants et de leur disjoncteur
       operationId: sante
@@ -245,7 +271,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Jeton obtenu avec POST /auth/token (HS256, 15 minutes)
+      description: Jeton obtenu avec POST /api/v1/auth/token (HS256, 15 minutes)
   parameters:
     SejourId:
       name: id
@@ -286,13 +312,35 @@ components:
         minimum: 1
         maximum: 100
         default: 20
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: 'Facultatif. ETag lu auparavant : la modification est refusée (412) si la ressource a changé
+        depuis'
+      schema:
+        type: string
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: 'Facultatif. ETag déjà connu : réponse 304 sans corps si la ressource n''a pas changé'
+      schema:
+        type: string
   responses:
     RequeteInvalide:
       description: Corps, paramètre ou en-tête invalide ou manquant
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/Problem'
+            $ref: '#/components/schemas/ProblemValidation'
+          example:
+            title: Bad Request
+            status: 400
+            detail: La demande contient des champs invalides
+            errors:
+            - field: nombrePlaces
+              message: doit être supérieur ou égal à 1
     NonAuthentifie:
       description: Jeton absent, invalide ou expiré
       headers:
@@ -301,7 +349,8 @@ components:
             type: string
           description: Bearer, ou Bearer error="invalid_token"
     Interdit:
-      description: Le séjour appartient à un autre client, ou le rôle est insuffisant (réponse sans corps dans ce cas)
+      description: Le séjour appartient à un autre client, ou le rôle est insuffisant (réponse sans corps dans ce
+        cas)
       content:
         application/problem+json:
           schema:
@@ -346,6 +395,17 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/ProblemSejour'
+    NonModifie:
+      description: La ressource n'a pas changé (sans corps)
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
+    PreconditionEchouee:
+      description: 'If-Match périmé : la ressource a été modifiée entre-temps'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
   schemas:
     Statut:
       type: string
@@ -381,24 +441,31 @@ components:
         volId:
           type: integer
           format: int64
+          minimum: 1
         nombrePlaces:
           type: integer
           minimum: 1
+          maximum: 10
         chambreId:
           type: integer
           format: int64
+          minimum: 1
         nombreChambres:
           type: integer
           minimum: 1
+          maximum: 10
         dateDebut:
           type: string
           format: date
         dateFin:
           type: string
           format: date
+          description: Après dateDebut
         compteNumero:
           type: string
           maxLength: 20
+          minLength: 1
+          pattern: ^[A-Za-z0-9-]+$
     Sejour:
       type: object
       properties:
@@ -524,11 +591,15 @@ components:
               statut:
                 type: string
               cause:
-                type: [string, 'null']
+                type:
+                - string
+                - 'null'
               nombre:
                 type: integer
               dureeMoyenneMs:
-                type: [number, 'null']
+                type:
+                - number
+                - 'null'
         etapes:
           type: array
           items:
@@ -582,9 +653,11 @@ components:
         clientId:
           type: string
           maxLength: 50
+          minLength: 1
         clientSecret:
           type: string
           maxLength: 72
+          minLength: 1
     Token:
       type: object
       properties:
@@ -597,3 +670,27 @@ components:
         expires_in:
           type: integer
           description: Durée de validité en secondes
+    ProblemValidation:
+      allOf:
+      - $ref: '#/components/schemas/Problem'
+      - type: object
+        properties:
+          errors:
+            type: array
+            description: Un élément par règle non respectée ; absent si le JSON est illisible ou si la règle est
+              métier
+            items:
+              type: object
+              required:
+              - field
+              - message
+              properties:
+                field:
+                  type: string
+                message:
+                  type: string
+  headers:
+    ETag:
+      description: Version de la ressource, sous la forme "<id>-<version>"
+      schema:
+        type: string

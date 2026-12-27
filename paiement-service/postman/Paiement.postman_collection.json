@@ -40,11 +40,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes",
+          "raw": "{{baseUrl}}/api/v1/comptes",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes"
           ],
           "query": []
@@ -81,11 +83,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes",
+          "raw": "{{baseUrl}}/api/v1/comptes",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes"
           ],
           "query": []
@@ -122,11 +126,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes",
+          "raw": "{{baseUrl}}/api/v1/comptes",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes"
           ],
           "query": []
@@ -160,11 +166,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}"
           ],
@@ -194,11 +202,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/INCONNU",
+          "raw": "{{baseUrl}}/api/v1/comptes/INCONNU",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "INCONNU"
           ],
@@ -248,11 +258,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}/debits",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}",
             "debits"
@@ -296,11 +308,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}/debits",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}",
             "debits"
@@ -343,11 +357,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}/debits",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}",
             "debits"
@@ -386,11 +402,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}/debits",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}",
             "debits"
@@ -433,11 +451,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}/debits",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}",
             "debits"
@@ -480,11 +500,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}/debits",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}",
             "debits"
@@ -536,11 +558,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}/debits",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}",
             "debits"
@@ -583,11 +607,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}/debits",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}",
             "debits"
@@ -631,11 +657,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}/credits",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}/credits",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}",
             "credits"
@@ -678,11 +706,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/INCONNU/debits",
+          "raw": "{{baseUrl}}/api/v1/comptes/INCONNU/debits",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "INCONNU",
             "debits"
@@ -718,11 +748,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/transactions/{{txId}}/annulations",
+          "raw": "{{baseUrl}}/api/v1/transactions/{{txId}}/annulations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "transactions",
             "{{txId}}",
             "annulations"
@@ -753,11 +785,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/transactions/{{txId}}/annulations",
+          "raw": "{{baseUrl}}/api/v1/transactions/{{txId}}/annulations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "transactions",
             "{{txId}}",
             "annulations"
@@ -789,11 +823,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}"
           ],
@@ -827,11 +863,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}"
           ],
@@ -867,11 +905,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/transactions?compteNumero={{numero}}&type=AJUSTEMENT",
+          "raw": "{{baseUrl}}/api/v1/transactions?compteNumero={{numero}}&type=AJUSTEMENT",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "transactions"
           ],
           "query": [
@@ -909,11 +949,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/transactions/{{ajustementId}}/annulations",
+          "raw": "{{baseUrl}}/api/v1/transactions/{{ajustementId}}/annulations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "transactions",
             "{{ajustementId}}",
             "annulations"
@@ -948,11 +990,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}"
           ],
@@ -986,11 +1030,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/comptes/{{numero}}",
+          "raw": "{{baseUrl}}/api/v1/comptes/{{numero}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes",
             "{{numero}}"
           ],
@@ -1020,11 +1066,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/transactions/inconnue",
+          "raw": "{{baseUrl}}/api/v1/transactions/inconnue",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "transactions",
             "inconnue"
           ],
@@ -1049,11 +1097,13 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/comptes",
+          "raw": "{{baseUrl}}/api/v1/comptes",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "comptes"
           ],
           "query": []

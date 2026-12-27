@@ -4,9 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -17,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import tn.miniprojet.paiement.dto.CompteRequete;
+import tn.miniprojet.paiement.dto.SoldeRequete;
 import tn.miniprojet.paiement.model.Compte;
 import tn.miniprojet.paiement.model.Constantes;
 import tn.miniprojet.paiement.model.TransactionPaiement;
@@ -27,8 +27,6 @@ import tn.miniprojet.paiement.repository.TransactionRepository;
 public class CompteService {
 
     private static final Logger log = LoggerFactory.getLogger(CompteService.class);
-    private static final Pattern NUMERO_VALIDE = Pattern.compile("[A-Za-z0-9-]+");
-    private static final BigDecimal SOLDE_MAX = new BigDecimal("1000000000");
 
     private final CompteRepository comptes;
     private final TransactionRepository transactions;
@@ -41,12 +39,9 @@ public class CompteService {
     }
 
     @Transactional
-    public Compte creer(Map<String, Object> corps) {
-        String numero = Saisie.texte(corps, "numero", 20);
-        if (!NUMERO_VALIDE.matcher(numero).matches()) {
-            throw Saisie.erreur("Le champ 'numero' ne doit contenir que des lettres, des chiffres et des tirets");
-        }
-        BigDecimal solde = Saisie.decimal(corps, "solde", SOLDE_MAX, true);
+    public Compte creer(CompteRequete demande) {
+        String numero = demande.numero();
+        BigDecimal solde = demande.solde().setScale(3);
         if (comptes.existsById(numero)) {
             throw dejaExistant(numero);
         }
@@ -60,10 +55,8 @@ public class CompteService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Compte> lister(String page, String size) {
-        int numero = Saisie.parametre(page, "page", 0, 0, 1_000_000);
-        int taille = Saisie.parametre(size, "size", 20, 1, 100);
-        return comptes.findAll(PageRequest.of(numero, taille, Sort.by("numero")));
+    public Page<Compte> lister(int page, int size) {
+        return comptes.findAll(PageRequest.of(page, size, Sort.by("numero")));
     }
 
     @Transactional(readOnly = true)
@@ -72,16 +65,19 @@ public class CompteService {
     }
 
     @Transactional
-    public Compte remplacerSolde(String numero, Map<String, Object> corps) {
-        BigDecimal nouveau = Saisie.decimal(corps, "solde", SOLDE_MAX, true);
+    public Compte remplacerSolde(String numero, SoldeRequete demande, String ifMatch) {
+        int version = Etag.versionAttendue(ifMatch, numero);
+        BigDecimal nouveau = demande.solde().setScale(3);
         Compte compte = comptes.verrouiller(numero).orElseThrow(() -> introuvable(numero));
+        Etag.verifier(version, compte.getVersion());
         BigDecimal ancien = compte.getSolde();
         if (ancien.compareTo(nouveau) == 0) {
             log.info("Solde du compte {} inchangé", Masque.compte(numero));
             return compte;
         }
-        compte.setSolde(nouveau);
-        Compte modifie = comptes.saveAndFlush(compte);
+        if (comptes.remplacerSolde(numero, nouveau, version) == 0) {
+            throw Etag.perimee();
+        }
         BigDecimal difference = nouveau.subtract(ancien);
         LocalDateTime maintenant = LocalDateTime.now(clock).truncatedTo(ChronoUnit.MILLIS);
         TransactionPaiement ajustement = new TransactionPaiement();
@@ -97,7 +93,7 @@ public class CompteService {
         ajustement.setMajA(maintenant);
         transactions.saveAndFlush(ajustement);
         log.info("Solde du compte {} ajusté de {}", Masque.compte(numero), difference.toPlainString());
-        return modifie;
+        return lire(numero);
     }
 
     @Transactional

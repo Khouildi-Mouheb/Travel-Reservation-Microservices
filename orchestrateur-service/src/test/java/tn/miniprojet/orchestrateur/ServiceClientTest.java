@@ -11,6 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.client.RestClient;
 import tn.miniprojet.orchestrateur.client.ServiceClient;
 import tn.miniprojet.orchestrateur.client.ServiceDistant;
 
@@ -36,7 +37,7 @@ class ServiceClientTest {
         });
         serveur.start();
         String url = "http://localhost:" + serveur.getAddress().getPort();
-        client = new ServiceClient(url, url, "http://localhost:1", "cle-api");
+        client = new ServiceClient(RestClient.builder(), url, url, "http://localhost:1", "cle-api");
     }
 
     @AfterEach

@@ -27,10 +27,10 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable()) // API sans cookie : pas de risque CSRF
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/auth/token", "/sante", "/error", "/openapi.yaml",
+                        .requestMatchers("/api/v1/auth/token", "/sante", "/error", "/openapi.yaml",
                                 "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/metriques").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/sejours").hasRole("CLIENT")
+                        .requestMatchers("/api/v1/metriques").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/sejours").hasRole("CLIENT")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(roles())))
                 .build();

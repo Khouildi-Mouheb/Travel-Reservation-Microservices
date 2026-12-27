@@ -1,13 +1,16 @@
 Projet : paiement-service
-Date : 2026-12-27T11:48:27+01:00
-Commande : mvn -q test (dans paiement-service/)
-Java : openjdk version "21.0.13.1" 2026-11-17 LTS
-Maven : Apache Maven 3.9.9 (8e8579a9e76f7d015ee5ec7bfcdc97d260186937)
-Profil : h2 (base en mémoire, mode MariaDB)
+Date : 2026-12-27T20:33:35+00:00
+Commande : mvn test (dans paiement-service/, conteneur maven:3.9-eclipse-temurin-21)
+Java : openjdk version "21.0.12.1" 2026-08-18 LTS
+Maven : Apache Maven 3.9.16 (2bdd9fddda4b155ebf8000e807eb73fd829a51d5)
+Profil : h2 (H2 en mémoire, mode MariaDB)
 Code de sortie : 0
 
-Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.768 s : tn.miniprojet.paiement.DocumentationTest
-Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.208 s : tn.miniprojet.paiement.PaiementTest
-Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.843 s : tn.miniprojet.paiement.SimulationPaiementTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.518 s : tn.miniprojet.paiement.DocumentationTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.106 s : tn.miniprojet.paiement.EtagTest
+Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.520 s : tn.miniprojet.paiement.PaiementTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.408 s : tn.miniprojet.paiement.SimulationPaiementTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 14.08 s : tn.miniprojet.paiement.TraceTest
+Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.570 s : tn.miniprojet.paiement.ValidationTest
 
-TOTAL : Tests run: 26, Failures: 0, Errors: 0, Skipped: 0
+TOTAL : Tests run: 56, Failures: 0, Errors: 0

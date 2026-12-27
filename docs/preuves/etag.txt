@@ -1,0 +1,104 @@
+ETag et modification conditionnelle, services réels (Docker Compose, Java 21, MariaDB 10.4 et PostgreSQL 17)
+Date : 2026-12-27T21:38:55+01:00 
+En-têtes communs non répétés : X-API-Key (services) ou Authorization (orchestrateur).
+
+### Paiement : compte
+
+--- Lecture
+curl -i -X GET http://localhost:18083/api/v1/comptes/E-1798403935
+HTTP 200   ETag: "E-1798403935-1"
+{"numero":"E-1798403935","solde":10000.000}
+
+--- Relecture : rien n'a changé
+curl -i -X GET http://localhost:18083/api/v1/comptes/E-1798403935 -H 'If-None-Match: "E-1798403935-1"'
+HTTP 304   ETag: "E-1798403935-1"
+(sans corps)
+
+--- Modification avec le bon ETag
+curl -i -X PUT http://localhost:18083/api/v1/comptes/E-1798403935 -H 'If-Match: "E-1798403935-1"'
+HTTP 200   ETag: "E-1798403935-2"
+{"numero":"E-1798403935","solde":9000.000}
+
+--- Modification avec l'ancien ETag
+curl -i -X PUT http://localhost:18083/api/v1/comptes/E-1798403935 -H 'If-Match: "E-1798403935-1"'
+HTTP 412   ETag: None
+{"detail":"La ressource a été modifiée","instance":"/api/v1/comptes/E-1798403935","status":412,"title":"Precondition Failed"}
+
+--- Deux PUT simultanés avec le même ETag -> [200, 412] 
+
+### Vol : réservation
+
+--- Réservation
+curl -i -X POST http://localhost:18081/api/v1/reservations
+HTTP 201   ETag: "60ed24ff-934a-4024-8c04-90ef212b504f-1"
+{"id":"60ed24ff-934a-4024-8c04-90ef212b504f","volId":1,"nombre":1,"montantTotal":250.500,"statut":"EN_ATTENTE","creeA":"2026-12-27T20:38:56.372Z","expireA":"2026-12-27T20:48:56.372Z","majA":"2026-12-27T20:38:56.372Z"}
+
+--- Relecture : rien n'a changé
+curl -i -X GET http://localhost:18081/api/v1/reservations/60ed24ff-934a-4024-8c04-90ef212b504f -H 'If-None-Match: "60ed24ff-934a-4024-8c04-90ef212b504f-1"'
+HTTP 304   ETag: "60ed24ff-934a-4024-8c04-90ef212b504f-1"
+(sans corps)
+
+--- Rejeu de la même demande -> HTTP 200, ETag "60ed24ff-934a-4024-8c04-90ef212b504f-1"
+
+--- Confirmation avec le bon ETag
+curl -i -X POST http://localhost:18081/api/v1/reservations/60ed24ff-934a-4024-8c04-90ef212b504f/confirmations -H 'If-Match: "60ed24ff-934a-4024-8c04-90ef212b504f-1"'
+HTTP 200   ETag: "60ed24ff-934a-4024-8c04-90ef212b504f-2"
+{"id":"60ed24ff-934a-4024-8c04-90ef212b504f","volId":1,"nombre":1,"montantTotal":250.500,"statut":"CONFIRMEE","creeA":"2026-12-27T20:38:56.372Z","expireA":"2026-12-27T20:48:56.372Z","majA":"2026-12-27T20:38:56.471Z"}
+
+--- Annulation avec l'ancien ETag
+curl -i -X POST http://localhost:18081/api/v1/reservations/60ed24ff-934a-4024-8c04-90ef212b504f/annulations -H 'If-Match: "60ed24ff-934a-4024-8c04-90ef212b504f-1"'
+HTTP 412   ETag: None
+{"detail":"La ressource a été modifiée","instance":"/api/v1/reservations/60ed24ff-934a-4024-8c04-90ef212b504f/annulations","status":412,"title":"Precondition Failed"}
+
+--- Annulation avec l'ETag à jour
+curl -i -X POST http://localhost:18081/api/v1/reservations/60ed24ff-934a-4024-8c04-90ef212b504f/annulations -H 'If-Match: "60ed24ff-934a-4024-8c04-90ef212b504f-2"'
+HTTP 200   ETag: "60ed24ff-934a-4024-8c04-90ef212b504f-3"
+{"id":"60ed24ff-934a-4024-8c04-90ef212b504f","volId":1,"nombre":1,"montantTotal":250.500,"statut":"ANNULEE","creeA":"2026-12-27T20:38:56.372Z","expireA":"2026-12-27T20:48:56.372Z","majA":"2026-12-27T20:38:56.549Z"}
+
+### Hôtel (version B) : réservation
+
+--- Réservation
+curl -i -X POST http://localhost:18082/api/v1/reservations
+HTTP 201   ETag: "b0c6b096-086c-4cd2-bcff-c98a174f10ee-1"
+{"id":"b0c6b096-086c-4cd2-bcff-c98a174f10ee","chambreId":1,"nombre":1,"montantTotal":200.000,"statut":"EN_ATTENTE","dateDebut":"2027-01-26","dateFin":"2027-01-28","nuits":2,"creeA":"2026-12-27T20:38:56.751Z","expireA":"2026-12-27T20:48:56.751Z","majA":"2026-12-27T20:38:56.751Z"}
+
+--- Relecture : rien n'a changé
+curl -i -X GET http://localhost:18082/api/v1/reservations/b0c6b096-086c-4cd2-bcff-c98a174f10ee -H 'If-None-Match: "b0c6b096-086c-4cd2-bcff-c98a174f10ee-1"'
+HTTP 304   ETag: "b0c6b096-086c-4cd2-bcff-c98a174f10ee-1"
+(sans corps)
+
+--- Rejeu de la même demande -> HTTP 200, ETag "b0c6b096-086c-4cd2-bcff-c98a174f10ee-1"
+
+--- Confirmation avec le bon ETag
+curl -i -X POST http://localhost:18082/api/v1/reservations/b0c6b096-086c-4cd2-bcff-c98a174f10ee/confirmations -H 'If-Match: "b0c6b096-086c-4cd2-bcff-c98a174f10ee-1"'
+HTTP 200   ETag: "b0c6b096-086c-4cd2-bcff-c98a174f10ee-2"
+{"id":"b0c6b096-086c-4cd2-bcff-c98a174f10ee","chambreId":1,"nombre":1,"montantTotal":200.000,"statut":"CONFIRMEE","dateDebut":"2027-01-26","dateFin":"2027-01-28","nuits":2,"creeA":"2026-12-27T20:38:56.751Z","expireA":"2026-12-27T20:48:56.751Z","majA":"2026-12-27T20:38:56.841Z"}
+
+--- Annulation avec l'ancien ETag
+curl -i -X POST http://localhost:18082/api/v1/reservations/b0c6b096-086c-4cd2-bcff-c98a174f10ee/annulations -H 'If-Match: "b0c6b096-086c-4cd2-bcff-c98a174f10ee-1"'
+HTTP 412   ETag: None
+{"detail":"La ressource a été modifiée","instance":"/api/v1/reservations/b0c6b096-086c-4cd2-bcff-c98a174f10ee/annulations","status":412,"title":"Precondition Failed"}
+
+--- Annulation avec l'ETag à jour
+curl -i -X POST http://localhost:18082/api/v1/reservations/b0c6b096-086c-4cd2-bcff-c98a174f10ee/annulations -H 'If-Match: "b0c6b096-086c-4cd2-bcff-c98a174f10ee-2"'
+HTTP 200   ETag: "b0c6b096-086c-4cd2-bcff-c98a174f10ee-3"
+{"id":"b0c6b096-086c-4cd2-bcff-c98a174f10ee","chambreId":1,"nombre":1,"montantTotal":200.000,"statut":"ANNULEE","dateDebut":"2027-01-26","dateFin":"2027-01-28","nuits":2,"creeA":"2026-12-27T20:38:56.751Z","expireA":"2026-12-27T20:48:56.751Z","majA":"2026-12-27T20:38:56.903Z"}
+
+### Orchestrateur : séjour
+
+--- Réservation du séjour
+curl -i -X POST http://localhost:18080/api/v1/sejours
+HTTP 201   ETag: "911e569c-488e-4b49-bfa7-2e1b9d141ddc-5"
+{"id":"911e569c-488e-4b49-bfa7-2e1b9d141ddc","clientId":"client-demo","cleIdempotence":"e1798403935","statut":"CONFIRME","cause":null,"detail":null,"volId":1,"nombrePlaces":1,"chambreId":1,"nombreChambres":1,"dateDebut":"2027-01-26","dateFin":"2027-01-28","compteNumero":"E-1798403935","resaVolId":"80b75953-c366-4f05-8a07-aa72f18c968a","resaHotelId":"973d3a8b-c0b5-4565-86f5-36b69dc95d81","transactionId":"8d1b2fe0-77e3-4183-8859-76984374798d","montantVol":250.5,"montantHotel":200.0,"montantTotal":450.5,"dureeMs":524,"creeA":"2026-12-27T20:38:57.240452184Z","majA":"2026-12-27T20:38:57.765436406Z"}
+
+--- Relecture : rien n'a changé
+curl -i -X GET http://localhost:18080/api/v1/sejours/911e569c-488e-4b49-bfa7-2e1b9d141ddc -H 'If-None-Match: "911e569c-488e-4b49-bfa7-2e1b9d141ddc-5"'
+HTTP 304   ETag: "911e569c-488e-4b49-bfa7-2e1b9d141ddc-5"
+(sans corps)
+
+--- Deux annulations simultanées avec le même ETag -> [200, 412] 
+
+--- Annulation avec l'ancien ETag
+curl -i -X POST http://localhost:18080/api/v1/sejours/911e569c-488e-4b49-bfa7-2e1b9d141ddc/annulations -H 'If-Match: "911e569c-488e-4b49-bfa7-2e1b9d141ddc-5"'
+HTTP 412   ETag: None
+{"detail":"La ressource a été modifiée","instance":"/api/v1/sejours/911e569c-488e-4b49-bfa7-2e1b9d141ddc/annulations","status":412,"title":"Precondition Failed"}

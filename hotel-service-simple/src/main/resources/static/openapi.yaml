@@ -2,11 +2,11 @@ openapi: 3.1.1
 info:
   title: Service Hôtel (version A, simple)
   version: 1.0.0
-  description: 'Même contrat que la version B, avec des garanties réduites : compteur de chambres sans calcul par nuit, pas
-    d''idempotence (la clé Idempotency-Key est seulement enregistrée), pas d''expiration, pas de simulation de pannes, erreurs
-    sans problem+json.'
+  description: 'Même contrat que la version B, avec des garanties réduites : compteur de chambres sans calcul par
+    nuit, pas d''idempotence (la clé Idempotency-Key est seulement enregistrée), pas d''expiration, pas de simulation
+    de pannes.'
 servers:
-- url: http://localhost:8082
+- url: /api/v1
 security:
 - ApiKeyAuth: []
 paths:
@@ -328,7 +328,14 @@ components:
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/Problem'
+            $ref: '#/components/schemas/ProblemValidation'
+          example:
+            title: Bad Request
+            status: 400
+            detail: La demande contient des champs invalides
+            errors:
+            - field: capacite
+              message: doit être supérieur ou égal à 1
     NonAuthentifie:
       description: Clé d'API absente ou invalide
       headers:
@@ -378,7 +385,6 @@ components:
         instance:
           type: string
       required:
-      - type
       - title
       - status
     Statut:
@@ -411,6 +417,8 @@ components:
           type: number
           exclusiveMinimum: 0
           description: Prix par nuit et par chambre, 3 décimales au plus
+          maximum: 1000000
+          multipleOf: 0.001
     Chambre:
       allOf:
       - $ref: '#/components/schemas/ChambreEntree'
@@ -433,6 +441,7 @@ components:
         chambreId:
           type: integer
           format: int64
+          minimum: 1
         nombre:
           type: integer
           minimum: 1
@@ -443,6 +452,7 @@ components:
         dateFin:
           type: string
           format: date
+          description: Après dateDebut, 30 nuits au plus
     Reservation:
       type: object
       properties:
@@ -477,3 +487,22 @@ components:
         majA:
           type: string
           format: date-time
+    ProblemValidation:
+      allOf:
+      - $ref: '#/components/schemas/Problem'
+      - type: object
+        properties:
+          errors:
+            type: array
+            description: Un élément par règle non respectée ; absent si le JSON est illisible ou si la règle est
+              métier
+            items:
+              type: object
+              required:
+              - field
+              - message
+              properties:
+                field:
+                  type: string
+                message:
+                  type: string

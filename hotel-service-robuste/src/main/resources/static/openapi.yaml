@@ -4,18 +4,18 @@ info:
   version: 1.0.0
   description: Gestion des chambres et des réservations d'hôtel avec disponibilité calculée nuit par nuit.
 servers:
-  - url: http://localhost:8082
+- url: /api/v1
 security:
-  - ApiKeyAuth: []
+- ApiKeyAuth: []
 paths:
   /chambres:
     post:
       summary: Créer une chambre
       operationId: creerChambre
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CorrelationId'
       requestBody:
         required: true
         content:
@@ -43,21 +43,21 @@ paths:
       summary: Lister les chambres
       operationId: listerChambres
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - name: type
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: capaciteMin
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 0
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Size'
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: capaciteMin
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
       responses:
         '200':
           description: Liste triée par id
@@ -79,12 +79,12 @@ paths:
           $ref: '#/components/responses/NonAcceptable'
   /chambres/{id}:
     parameters:
-      - $ref: '#/components/parameters/ChambreId'
+    - $ref: '#/components/parameters/ChambreId'
     get:
       summary: Lire une chambre
       operationId: lireChambre
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       responses:
         '200':
           description: La chambre
@@ -100,7 +100,7 @@ paths:
       summary: Remplacer une chambre
       operationId: remplacerChambre
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       requestBody:
         required: true
         content:
@@ -128,7 +128,7 @@ paths:
       summary: Supprimer une chambre sans réservation
       operationId: supprimerChambre
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       responses:
         '204':
           description: Chambre supprimée
@@ -143,22 +143,22 @@ paths:
       summary: Disponibilités nuit par nuit
       operationId: disponibilites
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/ChambreId'
-        - name: debut
-          in: query
-          required: true
-          schema:
-            type: string
-            format: date
-        - name: fin
-          in: query
-          required: true
-          description: Date de départ, nuit non comptée
-          schema:
-            type: string
-            format: date
+      - $ref: '#/components/parameters/ChambreId'
+      - name: debut
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: fin
+        in: query
+        required: true
+        description: Date de départ, nuit non comptée
+        schema:
+          type: string
+          format: date
       responses:
         '200':
           description: Une ligne par nuit
@@ -179,12 +179,12 @@ paths:
       summary: Réserver une chambre pour des nuits (idempotent)
       operationId: reserver
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/CorrelationId'
-        - $ref: '#/components/parameters/SimulateDelay'
-        - $ref: '#/components/parameters/SimulateStatus'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/SimulateDelay'
+      - $ref: '#/components/parameters/SimulateStatus'
       requestBody:
         required: true
         content:
@@ -198,12 +198,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reservation'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
         '201':
           description: Réservation créée en attente
           headers:
             Location:
               schema:
                 type: string
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -230,27 +235,27 @@ paths:
       summary: Lister les réservations
       operationId: listerReservations
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - name: chambreId
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-        - name: statut
-          in: query
-          required: false
-          schema:
-            $ref: '#/components/schemas/Statut'
-        - name: cle
-          in: query
-          required: false
-          description: Clé d'idempotence exacte
-          schema:
-            type: string
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Size'
+      - name: chambreId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: statut
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Statut'
+      - name: cle
+        in: query
+        required: false
+        description: Clé d'idempotence exacte
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
       responses:
         '200':
           description: Liste des réservations
@@ -273,9 +278,10 @@ paths:
       summary: Lire une réservation
       operationId: lireReservation
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReservationId'
+      - $ref: '#/components/parameters/ReservationId'
+      - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: La réservation
@@ -283,6 +289,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reservation'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '304':
+          $ref: '#/components/responses/NonModifie'
         '401':
           $ref: '#/components/responses/NonAuthentifie'
         '404':
@@ -292,11 +303,12 @@ paths:
       summary: Confirmer une réservation (idempotent)
       operationId: confirmer
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReservationId'
-        - $ref: '#/components/parameters/SimulateDelay'
-        - $ref: '#/components/parameters/SimulateStatus'
+      - $ref: '#/components/parameters/ReservationId'
+      - $ref: '#/components/parameters/SimulateDelay'
+      - $ref: '#/components/parameters/SimulateStatus'
+      - $ref: '#/components/parameters/IfMatch'
       responses:
         '200':
           description: Réservation confirmée (ou déjà confirmée)
@@ -304,12 +316,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reservation'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
         '401':
           $ref: '#/components/responses/NonAuthentifie'
         '404':
           $ref: '#/components/responses/Introuvable'
         '409':
           $ref: '#/components/responses/Conflit'
+        '412':
+          $ref: '#/components/responses/PreconditionEchouee'
         '503':
           $ref: '#/components/responses/PanneSimulee'
   /reservations/{id}/annulations:
@@ -317,11 +334,12 @@ paths:
       summary: Annuler une réservation (idempotent)
       operationId: annuler
       security:
-        - ApiKeyAuth: []
+      - ApiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReservationId'
-        - $ref: '#/components/parameters/SimulateDelay'
-        - $ref: '#/components/parameters/SimulateStatus'
+      - $ref: '#/components/parameters/ReservationId'
+      - $ref: '#/components/parameters/SimulateDelay'
+      - $ref: '#/components/parameters/SimulateStatus'
+      - $ref: '#/components/parameters/IfMatch'
       responses:
         '200':
           description: Réservation annulée (ou déjà annulée)
@@ -329,12 +347,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reservation'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
         '401':
           $ref: '#/components/responses/NonAuthentifie'
         '404':
           $ref: '#/components/responses/Introuvable'
         '409':
           $ref: '#/components/responses/Conflit'
+        '412':
+          $ref: '#/components/responses/PreconditionEchouee'
         '503':
           $ref: '#/components/responses/PanneSimulee'
 components:
@@ -389,7 +412,7 @@ components:
       schema:
         type: string
         maxLength: 64
-        pattern: '^[A-Za-z0-9._-]+$'
+        pattern: ^[A-Za-z0-9._-]+$
     SimulateDelay:
       name: X-Simulate-Delay-Ms
       in: header
@@ -405,14 +428,39 @@ components:
       description: Actif seulement si la simulation est activée
       schema:
         type: integer
-        enum: [500, 503, 504]
+        enum:
+        - 500
+        - 503
+        - 504
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: 'Facultatif. ETag lu auparavant : la modification est refusée (412) si la ressource a changé
+        depuis'
+      schema:
+        type: string
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: 'Facultatif. ETag déjà connu : réponse 304 sans corps si la ressource n''a pas changé'
+      schema:
+        type: string
   responses:
     RequeteInvalide:
       description: Corps, paramètre ou en-tête invalide ou manquant
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/Problem'
+            $ref: '#/components/schemas/ProblemValidation'
+          example:
+            title: Bad Request
+            status: 400
+            detail: La demande contient des champs invalides
+            errors:
+            - field: capacite
+              message: doit être supérieur ou égal à 1
     NonAuthentifie:
       description: Clé d'API absente ou invalide
       headers:
@@ -463,6 +511,17 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    NonModifie:
+      description: La ressource n'a pas changé (sans corps)
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
+    PreconditionEchouee:
+      description: 'If-Match périmé : la ressource a été modifiée entre-temps'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
   schemas:
     Problem:
       type: object
@@ -477,13 +536,23 @@ components:
           type: string
         instance:
           type: string
-      required: [type, title, status]
+      required:
+      - title
+      - status
     Statut:
       type: string
-      enum: [EN_ATTENTE, CONFIRMEE, ANNULEE, EXPIREE]
+      enum:
+      - EN_ATTENTE
+      - CONFIRMEE
+      - ANNULEE
+      - EXPIREE
     ChambreEntree:
       type: object
-      required: [type, capacite, nombreTotal, prix]
+      required:
+      - type
+      - capacite
+      - nombreTotal
+      - prix
       properties:
         type:
           type: string
@@ -501,14 +570,16 @@ components:
           type: number
           exclusiveMinimum: 0
           description: Prix par nuit et par chambre, 3 décimales au plus
+          maximum: 1000000
+          multipleOf: 0.001
     Chambre:
       allOf:
-        - $ref: '#/components/schemas/ChambreEntree'
-        - type: object
-          properties:
-            id:
-              type: integer
-              format: int64
+      - $ref: '#/components/schemas/ChambreEntree'
+      - type: object
+        properties:
+          id:
+            type: integer
+            format: int64
     Disponibilite:
       type: object
       properties:
@@ -521,11 +592,16 @@ components:
           type: integer
     ReservationEntree:
       type: object
-      required: [chambreId, nombre, dateDebut, dateFin]
+      required:
+      - chambreId
+      - nombre
+      - dateDebut
+      - dateFin
       properties:
         chambreId:
           type: integer
           format: int64
+          minimum: 1
         nombre:
           type: integer
           minimum: 1
@@ -536,6 +612,7 @@ components:
         dateFin:
           type: string
           format: date
+          description: Après dateDebut, 30 nuits au plus
     Reservation:
       type: object
       properties:
@@ -568,3 +645,27 @@ components:
         majA:
           type: string
           format: date-time
+    ProblemValidation:
+      allOf:
+      - $ref: '#/components/schemas/Problem'
+      - type: object
+        properties:
+          errors:
+            type: array
+            description: Un élément par règle non respectée ; absent si le JSON est illisible ou si la règle est
+              métier
+            items:
+              type: object
+              required:
+              - field
+              - message
+              properties:
+                field:
+                  type: string
+                message:
+                  type: string
+  headers:
+    ETag:
+      description: Version de la ressource, sous la forme "<id>-<version>"
+      schema:
+        type: string

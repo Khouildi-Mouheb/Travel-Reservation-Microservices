@@ -1,179 +1,172 @@
-Appels directs aux services Vol, Hôtel et Paiement (extrait : les appels à l'orchestrateur sont dans orchestrateur.txt)
-Scénarios principal lancés le 2026-12-27T11:42:58+01:00 (mode de démarrage : mariadb robuste, MariaDB ou H2 selon le profil)
+Appels directs aux services Vol, Hôtel et Paiement (les appels à l'orchestrateur sont dans orchestrateur.txt)
+Docker Compose, Java 21, MariaDB 10.4, simulation de pannes activée, le 2026-12-27T21:39:06+01:00 
 
 ==============================================================
-PRÉPARATION des données (date 2026-12-27T11:42:58+01:00, profil/hôtel : mariadb robuste, séries 1798368178)
+PRÉPARATION des données
 ==============================================================
-$ curl -X POST http://localhost:18081/vols -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"numeroVol\":\"TU178\"\,\"depart\":\"Tunis\"\,\"arrivee\":\"Paris\"\,\"dateDepart\":\"2027-01-26T08:30:00.000Z\"\,\"nombreTotal\":3\,\"prix\":250.5\} 
-HTTP 201 (0.16 s)
-  < X-Correlation-ID: ecb530b4-5b3b-4859-81d3-e3a4f1b34bec
-  < Location: /vols/1
+$ curl -X POST "http://localhost:18081/api/v1/vols" -H 'X-API-Key: <CLE_API>' -H 'Content-Type: application/json' -d '{"numeroVol":"TU946","depart":"Tunis","arrivee":"Paris","dateDepart":"2027-01-26T08:30:00.000Z","nombreTotal":3,"prix":250.5}'
+HTTP 201 (0.09 s)
+  < X-Correlation-ID: c84e0099-9eb5-40ce-b2ea-8bdb27f6cfd3
+  < Location: /api/v1/vols/4
   < Content-Type: application/json
-{"arrivee":"Paris","dateDepart":"2027-01-26T08:30:00.000Z","depart":"Tunis","id":1,"nombreDispo":3,"nombreTotal":3,"numeroVol":"TU178","prix":250.500}
+{"id":4,"numeroVol":"TU946","depart":"Tunis","arrivee":"Paris","dateDepart":"2027-01-26T08:30:00.000Z","nombreTotal":3,"nombreDispo":3,"prix":250.500}
 
-$ curl -X POST http://localhost:18081/vols -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"numeroVol\":\"TU978\"\,\"depart\":\"Tunis\"\,\"arrivee\":\"Rome\"\,\"dateDepart\":\"2027-01-26T10:00:00.000Z\"\,\"nombreTotal\":1\,\"prix\":100\} 
-HTTP 201 (0.03 s)
-  < X-Correlation-ID: 2eaefacd-b2af-4207-b016-a6c6c2fdb96a
-  < Location: /vols/2
+$ curl -X POST "http://localhost:18082/api/v1/chambres" -H 'X-API-Key: <CLE_API>' -H 'Content-Type: application/json' -d '{"type":"Double","capacite":2,"nombreTotal":2,"prix":100}'
+HTTP 201 (0.02 s)
+  < X-Correlation-ID: d756cfda-49cf-462b-b3d3-9d9b896040e4
+  < Location: /api/v1/chambres/4
   < Content-Type: application/json
-{"arrivee":"Rome","dateDepart":"2027-01-26T10:00:00.000Z","depart":"Tunis","id":2,"nombreDispo":1,"nombreTotal":1,"numeroVol":"TU978","prix":100.000}
+{"id":4,"type":"Double","capacite":2,"nombreTotal":2,"prix":100.000}
 
-$ curl -X POST http://localhost:18082/chambres -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"type\":\"Double\"\,\"capacite\":2\,\"nombreTotal\":2\,\"prix\":100\} 
-HTTP 201 (0.15 s)
-  < X-Correlation-ID: abc097f9-41aa-43be-b98c-550469b6de02
-  < Location: /chambres/1
+$ curl -X POST "http://localhost:18083/api/v1/comptes" -H 'X-API-Key: <CLE_API>' -H 'Content-Type: application/json' -d '{"numero":"RICHE-1798403946","solde":10000}'
+HTTP 201 (0.02 s)
+  < X-Correlation-ID: b7c5efcc-653c-4df2-b8a4-2b58e66ddb53
+  < Location: /api/v1/comptes/RICHE-1798403946
+  < ETag: "RICHE-1798403946-1"
   < Content-Type: application/json
-{"capacite":2,"id":1,"nombreTotal":2,"prix":100.000,"type":"Double"}
-
-$ curl -X POST http://localhost:8083/comptes -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"numero\":\"RICHE-1798368178\"\,\"solde\":10000\} 
-HTTP 201 (0.21 s)
-  < X-Correlation-ID: c990c595-e764-42d8-be00-26f6dac34202
-  < Location: /comptes/RICHE-1798368178
-  < Content-Type: application/json
-{"numero":"RICHE-1798368178","solde":10000.000}
-
-$ curl -X POST http://localhost:8083/comptes -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"numero\":\"PAUVRE-1798368178\"\,\"solde\":10\} 
-HTTP 201 (0.03 s)
-  < X-Correlation-ID: b2eca89e-ef11-4cce-a29e-52b5b065237e
-  < Location: /comptes/PAUVRE-1798368178
-  < Content-Type: application/json
-{"numero":"PAUVRE-1798368178","solde":10.000}
-
-Vol 1 = 1 (3 places), Vol 2 = 2 (1 place), chambre = 1 (2 chambres), comptes RICHE-1798368178 et PAUVRE-1798368178
+{"numero":"RICHE-1798403946","solde":10000.000}
 
 ==============================================================
 (f) Paiement lent : appel DIRECT au Paiement avec X-Simulate-Delay-Ms (l'orchestrateur ne transmet pas ces en-têtes)
 ==============================================================
-$ curl -X POST http://localhost:8083/comptes/RICHE-1798368178/debits -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ lent-1798368178 -H X-Simulate-Delay-Ms:\ 3500 -d \{\"montant\":1\} 
-HTTP 201 (3.55 s)
-  < X-Correlation-ID: a000be1a-3924-4b49-bb3b-262178fa95f2
-  < Location: /transactions/eab4d750-b6c9-4310-9e5e-78bbe9b7908d
+$ curl -X POST "http://localhost:18083/api/v1/comptes/RICHE-1798403946/debits" -H 'X-API-Key: <CLE_API>' -H 'X-Simulate-Delay-Ms: 3500' -H 'Content-Type: application/json' -H 'Idempotency-Key: lent-1798403946' -d '{"montant":1}'
+HTTP 201 (3.52 s)
+  < X-Correlation-ID: 1ef2649a-2f3a-49be-a6bf-0fb36118e11f
+  < Location: /api/v1/transactions/bdf330b9-a51b-4bde-afb9-c319d0a69e60
   < Content-Type: application/json
-{"compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:08.151Z","id":"eab4d750-b6c9-4310-9e5e-78bbe9b7908d","majA":"2026-12-27T10:43:08.151Z","montant":1.000,"soldeApres":9999.000,"statut":"REUSSIE","type":"DEBIT"}
+{"id":"bdf330b9-a51b-4bde-afb9-c319d0a69e60","compteNumero":"RICHE-1798403946","type":"DEBIT","montant":1.000,"statut":"REUSSIE","soldeApres":9999.000,"creeA":"2026-12-27T20:39:10.566Z","majA":"2026-12-27T20:39:10.566Z"}
 
-$ curl -X POST http://localhost:8083/comptes/RICHE-1798368178/debits -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ panne-1798368178 -H X-Simulate-Status:\ 503 -d \{\"montant\":1\} 
-HTTP 503 (0.03 s)
-  < X-Correlation-ID: 8b33621c-b2fd-4e47-b675-bd24e35223ec
+$ curl -X POST "http://localhost:18083/api/v1/comptes/RICHE-1798403946/debits" -H 'X-API-Key: <CLE_API>' -H 'X-Simulate-Status: 503' -H 'Content-Type: application/json' -H 'Idempotency-Key: panne-1798403946' -d '{"montant":1}'
+HTTP 503 (0.01 s)
+  < X-Correlation-ID: 870d5779-c02c-400e-926e-c8d29afac179
   < Retry-After: 2
   < Content-Type: application/problem+json;charset=UTF-8
-{"type":"about:blank","title":"Service Unavailable","status":503,"detail":"Panne simulée","instance":"/comptes/RICHE-1798368178/debits"}
+{"type":"about:blank","title":"Service Unavailable","status":503,"detail":"Panne simulée","instance":"/api/v1/comptes/RICHE-1798403946/debits"}
 
-$ curl -X GET http://localhost:8083/transactions?cle=lent-1798368178 -H X-API-Key:\ <CLE_API> 
-HTTP 200 (0.02 s)
-  < X-Correlation-ID: 7588fbbb-fe15-43d9-acc0-67b76e53b526
+$ curl -X GET "http://localhost:18083/api/v1/transactions?cle=lent-1798403946" -H 'X-API-Key: <CLE_API>'
+HTTP 200 (0.01 s)
+  < X-Correlation-ID: 795eb9d1-d002-4634-8603-17564dbf0a95
   < X-Total-Count: 1
   < Content-Type: application/json
-[{"compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:08.151Z","id":"eab4d750-b6c9-4310-9e5e-78bbe9b7908d","majA":"2026-12-27T10:43:08.151Z","montant":1.000,"soldeApres":9999.000,"statut":"REUSSIE","type":"DEBIT"}]
+[{"id":"bdf330b9-a51b-4bde-afb9-c319d0a69e60","compteNumero":"RICHE-1798403946","type":"DEBIT","montant":1.000,"statut":"REUSSIE","soldeApres":9999.000,"creeA":"2026-12-27T20:39:10.566Z","majA":"2026-12-27T20:39:10.566Z"}]
 
 ==============================================================
 (h) Sécurité entre services : clé d'API
 ==============================================================
-$ curl -X GET http://localhost:18081/vols -H Accept:\ application/json 
-HTTP 401 (0.03 s)
+$ curl -X GET "http://localhost:18081/api/v1/vols"
+HTTP 401 (0.01 s)
   < WWW-Authenticate: ApiKey
   < Content-Type: application/problem+json;charset=UTF-8
-{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Clé d'API absente ou invalide","instance":"/vols"}
+{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Clé d'API absente ou invalide","instance":"/api/v1/vols"}
 
-$ curl -X GET http://localhost:18082/chambres -H X-API-Key:\ mauvaise 
-HTTP 401 (0.03 s)
+$ curl -X GET "http://localhost:18082/api/v1/chambres" -H 'X-API-Key: mauvaise'
+HTTP 401 (0.01 s)
   < WWW-Authenticate: ApiKey
   < Content-Type: application/problem+json;charset=UTF-8
-{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Clé d'API absente ou invalide","instance":"/chambres"}
+{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Clé d'API absente ou invalide","instance":"/api/v1/chambres"}
 
-$ curl -X GET http://localhost:8083/comptes -H Accept:\ application/json 
-HTTP 401 (0.02 s)
+$ curl -X GET "http://localhost:18083/api/v1/comptes"
+HTTP 401 (0.01 s)
   < WWW-Authenticate: ApiKey
   < Content-Type: application/problem+json;charset=UTF-8
-{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Clé d'API absente ou invalide","instance":"/comptes"}
+{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Clé d'API absente ou invalide","instance":"/api/v1/comptes"}
 
-$ curl -X GET http://localhost:18081/vols?size=1 -H X-API-Key:\ <CLE_API> 
-HTTP 200 (0.04 s)
-  < X-Correlation-ID: 0c532849-5dbb-4771-b9b8-75fea2107bbf
-  < X-Total-Count: 2
+$ curl -X GET "http://localhost:18081/api/v1/vols?size=1" -H 'X-API-Key: <CLE_API>'
+HTTP 200 (0.05 s)
+  < X-Correlation-ID: 6c274651-4992-4be2-9db3-41822d36bbba
+  < X-Total-Count: 4
   < Content-Type: application/json
-[{"arrivee":"Paris","dateDepart":"2027-01-26T08:30:00.000Z","depart":"Tunis","id":1,"nombreDispo":3,"nombreTotal":3,"numeroVol":"TU178","prix":250.500}]
+[{"id":1,"numeroVol":"E403935","depart":"Tunis","arrivee":"Paris","dateDepart":"2027-01-26T08:30:00.000Z","nombreTotal":9,"nombreDispo":9,"prix":250.500}]
 
 ==============================================================
 (i) Types de contenu et validation
 ==============================================================
-$ curl -X POST http://localhost:18081/vols -H X-API-Key:\ <CLE_API> -H Content-Type:\ text/plain -d bonjour 
+$ curl -X POST "http://localhost:18081/api/v1/vols" -H 'X-API-Key: <CLE_API>' -H 'Content-Type: text/plain' -d 'bonjour'
 HTTP 415 (0.02 s)
-  < X-Correlation-ID: 252f47cb-9f2d-44e5-85cb-677458223a53
+  < X-Correlation-ID: e4f4af72-dc0d-497f-9163-d1956f2c65b3
   < Content-Type: application/problem+json
-{"detail":"Content-Type 'text/plain' is not supported.","instance":"/vols","status":415,"title":"Unsupported Media Type"}
+{"detail":"Content-Type 'text/plain' is not supported.","instance":"/api/v1/vols","status":415,"title":"Unsupported Media Type"}
 
-$ curl -X GET http://localhost:18081/vols -H X-API-Key:\ <CLE_API> -H Accept:\ application/xml 
-HTTP 406 (0.02 s)
-  < X-Correlation-ID: 466e8177-5799-4384-b4b5-e42e17a32925
+$ curl -X GET "http://localhost:18081/api/v1/vols" -H 'X-API-Key: <CLE_API>' -H 'Accept: application/xml'
+HTTP 406 (0.01 s)
+  < X-Correlation-ID: 3fe5771f-0e95-40e9-9b62-acd8e820b04a
   < Content-Type: application/problem+json
-{"detail":"Acceptable representations: [application/json].","instance":"/vols","status":406,"title":"Not Acceptable"}
+{"detail":"Acceptable representations: [application/json].","instance":"/api/v1/vols","status":406,"title":"Not Acceptable"}
 
-$ curl -X POST http://localhost:18081/vols -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"numeroVol\":\"TU1\"\,\"depart\":\"Tunis\"\,\"arrivee\":\"Tunis\"\,\"dateDepart\":\"2030-01-01T10:00:00.000Z\"\,\"nombreTotal\":\"trois\"\,\"prix\":10\} 
-HTTP 400 (0.03 s)
-  < X-Correlation-ID: 5ff861f8-a201-4ed2-8d06-6c5cb68b9d30
+$ curl -X POST "http://localhost:18081/api/v1/vols" -H 'X-API-Key: <CLE_API>' -H 'Content-Type: application/json' -d '{"numeroVol":"TU1","depart":"Tunis","arrivee":"Tunis","dateDepart":"2030-01-01T10:00:00.000Z","nombreTotal":"trois","prix":10}'
+HTTP 400 (0.01 s)
+  < X-Correlation-ID: 78526c32-d83f-4315-a541-34a390933a3b
   < Content-Type: application/problem+json
-{"detail":"Les champs 'depart' et 'arrivee' doivent être différents","instance":"/vols","status":400,"title":"Bad Request"}
+{"detail":"La demande contient des champs invalides","instance":"/api/v1/vols","status":400,"title":"Bad Request","errors":[{"field":"nombreTotal","message":"type ou format invalide"}]}
+
+$ curl -X POST "http://localhost:18081/api/v1/vols" -H 'X-API-Key: <CLE_API>' -H 'Content-Type: application/json' -d '{"numeroVol":"TU1","depart":"Tunis","arrivee":"Tunis","dateDepart":"2030-01-01T10:00:00.000Z","nombreTotal":3,"prix":10}'
+HTTP 400 (0.01 s)
+  < X-Correlation-ID: ae94cd5d-29d8-43d0-8025-4d9257b13bf9
+  < Content-Type: application/problem+json
+{"detail":"Les champs 'depart' et 'arrivee' doivent être différents","instance":"/api/v1/vols","status":400,"title":"Bad Request"}
 
 ==============================================================
 (k) Hôtel B : le rejeu de la même clé ne crée qu'une seule réservation
 ==============================================================
-$ curl -X POST http://localhost:18082/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ rejeu-hotel-1798368178 -d \{\"chambreId\":1\,\"nombre\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\} 
-HTTP 201 (0.05 s)
-  < X-Correlation-ID: 81754f17-83e0-47e6-a70f-a1a1d205bfde
-  < Location: /reservations/6c5d9c66-16ff-436d-b39d-c2007445c75a
+$ curl -X POST "http://localhost:18082/api/v1/reservations" -H 'X-API-Key: <CLE_API>' -H 'Content-Type: application/json' -H 'Idempotency-Key: rejeu-hotel-1798403946' -d '{"chambreId":4,"nombre":1,"dateDebut":"2027-01-26","dateFin":"2027-01-28"}'
+HTTP 201 (0.03 s)
+  < X-Correlation-ID: 96c9cf17-2516-4cfd-9994-13625300da9d
+  < Location: /api/v1/reservations/3562b818-fa48-4c0f-a642-ca14b5517044
+  < ETag: "3562b818-fa48-4c0f-a642-ca14b5517044-1"
   < Content-Type: application/json
-{"chambreId":1,"creeA":"2026-12-27T10:43:09.893Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","expireA":"2026-12-27T10:53:09.893Z","id":"6c5d9c66-16ff-436d-b39d-c2007445c75a","majA":"2026-12-27T10:43:09.893Z","montantTotal":200.000,"nombre":1,"nuits":2,"statut":"EN_ATTENTE"}
+{"id":"3562b818-fa48-4c0f-a642-ca14b5517044","chambreId":4,"nombre":1,"montantTotal":200.000,"statut":"EN_ATTENTE","dateDebut":"2027-01-26","dateFin":"2027-01-28","nuits":2,"creeA":"2026-12-27T20:39:10.732Z","expireA":"2026-12-27T20:49:10.732Z","majA":"2026-12-27T20:39:10.732Z"}
 
-$ curl -X POST http://localhost:18082/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ rejeu-hotel-1798368178 -d \{\"chambreId\":1\,\"nombre\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\} 
-HTTP 200 (0.02 s)
-  < X-Correlation-ID: 0c5b9ae4-1dca-4401-ad6e-f20d6cb6188a
+$ curl -X POST "http://localhost:18082/api/v1/reservations" -H 'X-API-Key: <CLE_API>' -H 'Content-Type: application/json' -H 'Idempotency-Key: rejeu-hotel-1798403946' -d '{"chambreId":4,"nombre":1,"dateDebut":"2027-01-26","dateFin":"2027-01-28"}'
+HTTP 200 (0.01 s)
+  < X-Correlation-ID: 4cd4c275-7f29-4689-bc0c-d1d7f8ee9927
+  < ETag: "3562b818-fa48-4c0f-a642-ca14b5517044-1"
   < Content-Type: application/json
-{"chambreId":1,"creeA":"2026-12-27T10:43:09.893Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","expireA":"2026-12-27T10:53:09.893Z","id":"6c5d9c66-16ff-436d-b39d-c2007445c75a","majA":"2026-12-27T10:43:09.893Z","montantTotal":200.000,"nombre":1,"nuits":2,"statut":"EN_ATTENTE"}
+{"id":"3562b818-fa48-4c0f-a642-ca14b5517044","chambreId":4,"nombre":1,"montantTotal":200.000,"statut":"EN_ATTENTE","dateDebut":"2027-01-26","dateFin":"2027-01-28","nuits":2,"creeA":"2026-12-27T20:39:10.732Z","expireA":"2026-12-27T20:49:10.732Z","majA":"2026-12-27T20:39:10.732Z"}
 
-$ curl -X GET http://localhost:18082/reservations?cle=rejeu-hotel-1798368178 -H X-API-Key:\ <CLE_API> 
+$ curl -X GET "http://localhost:18082/api/v1/reservations?cle=rejeu-hotel-1798403946" -H 'X-API-Key: <CLE_API>'
 HTTP 200 (0.04 s)
-  < X-Correlation-ID: 58ba5d02-339c-42d6-8b33-3e5bfc01d530
+  < X-Correlation-ID: 2fc60ea9-4ba4-43a8-b391-32027367fcae
   < X-Total-Count: 1
   < Content-Type: application/json
-[{"chambreId":1,"creeA":"2026-12-27T10:43:09.893Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","expireA":"2026-12-27T10:53:09.893Z","id":"6c5d9c66-16ff-436d-b39d-c2007445c75a","majA":"2026-12-27T10:43:09.893Z","montantTotal":200.000,"nombre":1,"nuits":2,"statut":"EN_ATTENTE"}]
+[{"id":"3562b818-fa48-4c0f-a642-ca14b5517044","chambreId":4,"nombre":1,"montantTotal":200.000,"statut":"EN_ATTENTE","dateDebut":"2027-01-26","dateFin":"2027-01-28","nuits":2,"creeA":"2026-12-27T20:39:10.732Z","expireA":"2026-12-27T20:49:10.732Z","majA":"2026-12-27T20:39:10.732Z"}]
 
 ==============================================================
 (l) Hôtel B : disponibilité nuit par nuit
 ==============================================================
-$ curl -X GET http://localhost:18082/chambres/1/disponibilites?debut=2027-01-26&fin=2027-01-30 -H X-API-Key:\ <CLE_API> 
+$ curl -X GET "http://localhost:18082/api/v1/chambres/4/disponibilites?debut=2027-01-26&fin=2027-01-30" -H 'X-API-Key: <CLE_API>'
 HTTP 200 (0.04 s)
-  < X-Correlation-ID: f3cca4bf-b862-4654-88b8-e42091abe60b
+  < X-Correlation-ID: 6538d4f5-f1d5-410c-aa4a-47cf2d0646b2
   < Content-Type: application/json
 [{"nuit":"2027-01-26","reservees":1,"disponibles":1},{"nuit":"2027-01-27","reservees":1,"disponibles":1},{"nuit":"2027-01-28","reservees":0,"disponibles":2},{"nuit":"2027-01-29","reservees":0,"disponibles":2}]
 
 ==============================================================
-(k) Hôtel A (version simple) : le rejeu de la même clé crée une SECONDE réservation (profil/hôtel : mariadb simple)
+(k) Hôtel A (version simple) : le rejeu de la même clé crée une SECONDE réservation (2026-12-27T21:42:14+01:00)
 ==============================================================
-$ curl -X POST http://localhost:18082/chambres -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"type\":\"Double\"\,\"capacite\":2\,\"nombreTotal\":5\,\"prix\":100\} 
-HTTP 201 (0.13 s)
-  < Location: /chambres/1
+$ curl -X POST "http://localhost:18082/api/v1/chambres" -H 'X-API-Key: <CLE_API>' -H 'Content-Type: application/json' -d '{"type":"Double","capacite":2,"nombreTotal":5,"prix":100}'
+HTTP 201 (0.43 s)
+  < Location: /api/v1/chambres/1
   < Content-Type: application/json
-{"capacite":2,"id":1,"nombreDispo":5,"nombreTotal":5,"prix":100.000,"type":"Double"}
+{"id":1,"type":"Double","capacite":2,"nombreTotal":5,"nombreDispo":5,"prix":100.000}
 
-$ curl -X POST http://localhost:18082/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ rejeu-hotel-A-1798368308 -d \{\"chambreId\":1\,\"nombre\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\} 
-HTTP 201 (0.08 s)
-  < Location: /reservations/77160a2a-06ec-4e02-a7a9-67e6b24505f9
+$ curl -X POST "http://localhost:18082/api/v1/reservations" -H 'X-API-Key: <CLE_API>' -H 'Content-Type: application/json' -H 'Idempotency-Key: rejeu-hotel-A-1798404134' -d '{"chambreId":1,"nombre":1,"dateDebut":"2027-01-26","dateFin":"2027-01-28"}'
+HTTP 201 (0.15 s)
+  < Location: /api/v1/reservations/18ff8a19-3fa9-4461-bb11-d50a97782b4f
   < Content-Type: application/json
-{"chambreId":1,"creeA":"2026-12-27T10:45:09.025Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","expireA":null,"id":"77160a2a-06ec-4e02-a7a9-67e6b24505f9","majA":"2026-12-27T10:45:09.025Z","montantTotal":200.000,"nombre":1,"nuits":2,"statut":"EN_ATTENTE"}
+{"id":"18ff8a19-3fa9-4461-bb11-d50a97782b4f","chambreId":1,"nombre":1,"montantTotal":200.000,"statut":"EN_ATTENTE","dateDebut":"2027-01-26","dateFin":"2027-01-28","nuits":2,"creeA":"2026-12-27T20:42:14.677Z","expireA":null,"majA":"2026-12-27T20:42:14.677Z"}
 
-$ curl -X POST http://localhost:18082/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ rejeu-hotel-A-1798368308 -d \{\"chambreId\":1\,\"nombre\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\} 
+$ curl -X POST "http://localhost:18082/api/v1/reservations" -H 'X-API-Key: <CLE_API>' -H 'Content-Type: application/json' -H 'Idempotency-Key: rejeu-hotel-A-1798404134' -d '{"chambreId":1,"nombre":1,"dateDebut":"2027-01-26","dateFin":"2027-01-28"}'
 HTTP 201 (0.03 s)
-  < Location: /reservations/edfc9e12-dcd5-49e4-b3fa-0b28d4c2867c
+  < Location: /api/v1/reservations/b3f21b70-57c2-4ef3-a9be-88f45b01fc3a
   < Content-Type: application/json
-{"chambreId":1,"creeA":"2026-12-27T10:45:09.123Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","expireA":null,"id":"edfc9e12-dcd5-49e4-b3fa-0b28d4c2867c","majA":"2026-12-27T10:45:09.123Z","montantTotal":200.000,"nombre":1,"nuits":2,"statut":"EN_ATTENTE"}
+{"id":"b3f21b70-57c2-4ef3-a9be-88f45b01fc3a","chambreId":1,"nombre":1,"montantTotal":200.000,"statut":"EN_ATTENTE","dateDebut":"2027-01-26","dateFin":"2027-01-28","nuits":2,"creeA":"2026-12-27T20:42:14.715Z","expireA":null,"majA":"2026-12-27T20:42:14.715Z"}
 
-$ curl -X GET http://localhost:18082/reservations?cle=rejeu-hotel-A-1798368308 -H X-API-Key:\ <CLE_API> 
-HTTP 200 (0.03 s)
+$ curl -X GET "http://localhost:18082/api/v1/reservations?cle=rejeu-hotel-A-1798404134" -H 'X-API-Key: <CLE_API>'
+HTTP 200 (0.08 s)
   < X-Total-Count: 2
   < Content-Type: application/json
-[{"chambreId":1,"creeA":"2026-12-27T10:45:09.025Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","expireA":null,"id":"77160a2a-06ec-4e02-a7a9-67e6b24505f9","majA":"2026-12-27T10:45:09.025Z","montantTotal":200.000,"nombre":1,"nuits":2,"statut":"EN_ATTENTE"},{"chambreId":1,"creeA":"2026-12-27T10:45:09.123Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","expireA":null,"id":"edfc9e12-dcd5-49e4-b3fa-0b28d4c2867c","majA":"2026-12-27T10:45:09.123Z","montantTotal":200.000,"nombre":1,"nuits":2,"statut":"EN_ATTENTE"}]
+[{"id":"18ff8a19-3fa9-4461-bb11-d50a97782b4f","chambreId":1,"nombre":1,"montantTotal":200.000,"statut":"EN_ATTENTE","dateDebut":"2027-01-26","dateFin":"2027-01-28","nuits":2,"creeA":"2026-12-27T20:42:14.677Z","expireA":null,"majA":"2026-12-27T20:42:14.677Z"},{"id":"b3f21b70-57c2-4ef3-a9be-88f45b01fc3a","chambreId":1,"nombre":1,"montantTotal":200.000,"statut":"EN_ATTENTE","dateDebut":"2027-01-26","dateFin":"2027-01-28","nuits":2,"creeA":"2026-12-27T20:42:14.715Z","expireA":null,"majA":"2026-12-27T20:42:14.715Z"}]
 
-$ curl -X GET http://localhost:18082/chambres/1 -H X-API-Key:\ <CLE_API> 
+$ curl -X GET "http://localhost:18082/api/v1/chambres/1" -H 'X-API-Key: <CLE_API>'
 HTTP 200 (0.02 s)
   < Content-Type: application/json
-{"capacite":2,"id":1,"nombreDispo":3,"nombreTotal":5,"prix":100.000,"type":"Double"}
+{"id":1,"type":"Double","capacite":2,"nombreTotal":5,"nombreDispo":3,"prix":100.000}

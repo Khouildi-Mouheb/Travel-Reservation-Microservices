@@ -31,7 +31,7 @@ class DocumentationTest {
 
     @Test
     void uneRouteMetierResteProtegee() throws Exception {
-        mvc.perform(get("/comptes")).andExpect(status().isUnauthorized())
+        mvc.perform(get("/api/v1/comptes")).andExpect(status().isUnauthorized())
                 .andExpect(header().string("WWW-Authenticate", "ApiKey"));
     }
 }

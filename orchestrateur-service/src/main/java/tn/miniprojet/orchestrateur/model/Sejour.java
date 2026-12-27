@@ -1,7 +1,5 @@
 package tn.miniprojet.orchestrateur.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -12,6 +10,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+import tn.miniprojet.orchestrateur.dto.DemandeSejour;
 
 /** Un séjour et son avancement. Champs publics pour rester court. */
 @Entity
@@ -21,7 +20,6 @@ public class Sejour {
     public UUID id;
     /** Verrou optimiste : deux traitements simultanés du même séjour sont impossibles. */
     @Version
-    @JsonIgnore
     public Long version;
     public String clientId;
     public String cleIdempotence;
@@ -73,7 +71,6 @@ public class Sejour {
         return new DemandeSejour(volId, nombrePlaces, chambreId, nombreChambres, dateDebut, dateFin, compteNumero);
     }
 
-    @JsonProperty
     public BigDecimal montantTotal() {
         return montantVol == null || montantHotel == null ? null : montantVol.add(montantHotel);
     }

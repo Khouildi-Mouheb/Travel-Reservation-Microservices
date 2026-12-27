@@ -24,7 +24,7 @@ public class SimulationFilter extends OncePerRequestFilter {
     private static final long DELAI_MAX_MS = 30000;
     private static final Set<Integer> STATUTS_PERMIS = Set.of(500, 503, 504);
 
-    private static final Pattern CHEMINS_SIMULES = Pattern.compile("/comptes/[^/]+/(debits|credits)|/transactions/[^/]+/annulations");
+    private static final Pattern CHEMINS_SIMULES = Pattern.compile("/api/v1/(comptes/[^/]+/(debits|credits)|transactions/[^/]+/annulations)");
 
     private final boolean actif;
 

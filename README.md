@@ -10,7 +10,7 @@ Un client réserve un séjour (un vol, une chambre d'hôtel pendant plusieurs nu
 
 ```mermaid
 flowchart LR
-    C["Client"] -->|POST /auth/token puis Bearer JWT| O["Orchestrateur :8080"]
+    C["Client"] -->|POST /api/v1/auth/token puis Bearer JWT| O["Orchestrateur :8080"]
     O -->|X-API-Key| V["Vol :8081"]
     O -->|X-API-Key| H["Hôtel :8082 - version A ou B"]
     O -->|X-API-Key| P["Paiement :8083"]
@@ -42,7 +42,7 @@ curl http://localhost:8080/sante # vérifie que tout répond
 docker compose down              # arrête tout (les données sont conservées)
 ```
 
-Ports, variables d'environnement et dépannage : [docs/05-demarrage.md](docs/05-demarrage.md).
+Les routes métier commencent par `/api/v1`. Ports, traces avec Jaeger, HTTPS, variables d'environnement et dépannage : [docs/05-demarrage.md](docs/05-demarrage.md).
 
 ## Documents
 
@@ -51,7 +51,7 @@ Ports, variables d'environnement et dépannage : [docs/05-demarrage.md](docs/05-
 | [docs/00-page-de-garde.md](docs/00-page-de-garde.md) | Noms du groupe, lien du dépôt, liste des documents |
 | [docs/01-architecture.md](docs/01-architecture.md) | Périmètre, décisions de conception, diagrammes, modèle de données |
 | [docs/02-api/](docs/02-api/) | Documentation de l'API de chaque service (tableaux, exemples réels, erreurs) |
-| [docs/03-bonnes-pratiques-et-codes-http.md](docs/03-bonnes-pratiques-et-codes-http.md) | Bonnes pratiques REST, codes HTTP, comparaison Hôtel A et B, sécurité (clé d'API, JWT, rôles) |
+| [docs/03-bonnes-pratiques-et-codes-http.md](docs/03-bonnes-pratiques-et-codes-http.md) | Bonnes pratiques REST, validation, versionnement, `ETag`, codes HTTP, comparaison Hôtel A et B, sécurité (clé d'API, JWT, rôles, HTTPS) |
 | [docs/04-orchestrateur-patterns-soa.md](docs/04-orchestrateur-patterns-soa.md) | Patterns de l'orchestrateur reliés au module SOA |
 | [docs/05-demarrage.md](docs/05-demarrage.md) | Procédure de mise en marche |
 | [docs/06-tests-et-preuves.md](docs/06-tests-et-preuves.md) | Tests, preuves exécutées, liste des captures |
@@ -62,9 +62,11 @@ Les sorties réelles (tests, scénarios sur MariaDB 10.4, collections Postman, t
 
 ## Limites connues
 
-- Pas de DTO ni de Bean Validation dans Vol, Hôtel et Paiement : les corps JSON sont lus en `Map` et validés à la main (simplicité assumée).
-- Jeton JWT HS256 émis et vérifié par l'orchestrateur lui-même : pas de fournisseur d'identité externe (OIDC / Keycloak), pas de refresh token ni de révocation, pas de limitation des tentatives de connexion, pas de HTTPS.
+- Jeton JWT HS256 émis et vérifié par l'orchestrateur lui-même : pas de fournisseur d'identité externe (OIDC / Keycloak), pas de refresh token ni de révocation, pas de limitation des tentatives de connexion.
+- HTTPS est disponible avec le profil `tls`, avec un certificat auto-signé de démonstration ; le démarrage par défaut reste en HTTP.
 - Un client peut payer avec n'importe quel `compteNumero` : le service Paiement ne connaît pas le propriétaire d'un compte.
 - Pas de file de messages ni d'outbox : si l'orchestrateur tombe en pleine saga, c'est la tâche de reprise qui finit le travail au redémarrage.
-- Pas de traçage distribué complet : un `X-Correlation-ID` relie les logs, mais il n'y a ni OpenTelemetry ni logs centralisés. Les métriques de l'orchestrateur sont en base et lues par `GET /metriques`.
+- Les traces OpenTelemetry sont dans les journaux (`traceId`, `spanId`) et dans Jaeger si on le lance ; les journaux ne sont pas centralisés. Les métriques de l'orchestrateur sont en base et lues par `GET /api/v1/metriques`.
+- L'Hôtel A n'a pas d'`ETag` ni de `If-Match`, contrairement à Vol, Hôtel B, Paiement et l'orchestrateur.
+- Pas d'outil de migration de base : après un changement de tables, il faut recréer les bases (`docker compose down -v`).
 - Une « chambre » est un type de chambre (avec un nombre total), pas une chambre physique numérotée.

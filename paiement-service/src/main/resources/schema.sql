@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS compte (
   numero VARCHAR(20) PRIMARY KEY,
   solde DECIMAL(13,3) NOT NULL,
+  version INT NOT NULL,
   CONSTRAINT ck_compte_solde CHECK (solde >= 0)
 );
 

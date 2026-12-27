@@ -1,7 +1,5 @@
 package tn.miniprojet.hotel.service;
 
-import java.math.BigDecimal;
-import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -11,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import tn.miniprojet.hotel.dto.ChambreRequete;
 import tn.miniprojet.hotel.model.Chambre;
 import tn.miniprojet.hotel.repository.ChambreRepository;
 import tn.miniprojet.hotel.repository.ReservationHotelRepository;
@@ -19,7 +18,6 @@ import tn.miniprojet.hotel.repository.ReservationHotelRepository;
 public class ChambreService {
 
     private static final Logger log = LoggerFactory.getLogger(ChambreService.class);
-    private static final BigDecimal PRIX_MAX = new BigDecimal("1000000");
 
     private final ChambreRepository chambres;
     private final ReservationHotelRepository reservations;
@@ -30,25 +28,22 @@ public class ChambreService {
     }
 
     @Transactional
-    public Chambre creer(Map<String, Object> corps) {
+    public Chambre creer(ChambreRequete demande) {
         Chambre chambre = new Chambre();
-        chambre.setType(Saisie.texte(corps, "type", 30));
-        chambre.setCapacite(Saisie.entier(corps, "capacite", 1, 20));
-        chambre.setNombreTotal(Saisie.entier(corps, "nombreTotal", 1, 1000));
+        chambre.setType(demande.type());
+        chambre.setCapacite(demande.capacite());
+        chambre.setNombreTotal(demande.nombreTotal());
         chambre.setNombreDispo(chambre.getNombreTotal());
-        chambre.setPrix(Saisie.decimal(corps, "prix", PRIX_MAX));
+        chambre.setPrix(demande.prix().setScale(3));
         Chambre creee = chambres.save(chambre);
         log.info("Chambre {} créée", creee.getId());
         return creee;
     }
 
     @Transactional(readOnly = true)
-    public Page<Chambre> lister(String type, String capaciteMin, String page, String size) {
-        int numero = Saisie.parametre(page, "page", 0, 0, 1_000_000);
-        int taille = Saisie.parametre(size, "size", 20, 1, 100);
-        int minimum = Saisie.parametre(capaciteMin, "capaciteMin", 0, 0, 1000);
-        String typeFiltre = type == null ? "" : type.trim();
-        return chambres.chercher(typeFiltre, minimum, PageRequest.of(numero, taille, Sort.by("id")));
+    public Page<Chambre> lister(String type, int capaciteMin, int page, int size) {
+                String typeFiltre = type == null ? "" : type.trim();
+        return chambres.chercher(typeFiltre, capaciteMin, PageRequest.of(page, size, Sort.by("id")));
     }
 
     @Transactional(readOnly = true)
@@ -57,12 +52,8 @@ public class ChambreService {
     }
 
     @Transactional
-    public Chambre remplacer(Long id, Map<String, Object> corps) {
-        String type = Saisie.texte(corps, "type", 30);
-        int capacite = Saisie.entier(corps, "capacite", 1, 20);
-        int total = Saisie.entier(corps, "nombreTotal", 1, 1000);
-        BigDecimal prix = Saisie.decimal(corps, "prix", PRIX_MAX);
-        if (chambres.remplacer(id, type, capacite, prix, total) == 0) {
+    public Chambre remplacer(Long id, ChambreRequete demande) {
+        if (chambres.remplacer(id, demande.type(), demande.capacite(), demande.prix().setScale(3), demande.nombreTotal()) == 0) {
             lire(id);
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Le nouveau nombre total est inférieur aux chambres déjà réservées");
         }

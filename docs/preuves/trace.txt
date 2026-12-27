@@ -1,0 +1,36 @@
+Trace distribuée, services réels (Docker Compose, Java 21)
+Date : 2026-12-27T21:38:58+01:00
+
+POST /api/v1/sejours
+traceparent: 00-0000663a38bea01290000abcdef12345-00f067aa0ba902b7-01
+X-Correlation-ID: demo-trace-403938
+HTTP 201 CONFIRME
+
+=== Lignes des journaux contenant ce traceId (docker compose logs) ===
+[orchestrateur] 2 ligne(s)
+  2026-12-27T20:38:58.473Z  INFO [demo-trace-403938] 1 --- [orchestrateur-service] [io-8080-exec-10] [0000663a38bea01290000abcdef12345-77975a60e3847f2e] t.miniprojet.orchestrateur.service.Saga  : Séjour ea08de8f-b0cf-4d50-81da-43d6647d09bc : EN_COURS 
+  2026-12-27T20:38:58.635Z  INFO [demo-trace-403938] 1 --- [orchestrateur-service] [io-8080-exec-10] [0000663a38bea01290000abcdef12345-77975a60e3847f2e] t.miniprojet.orchestrateur.service.Saga  : Séjour ea08de8f-b0cf-4d50-81da-43d6647d09bc : CONFIRME 
+[vol] 2 ligne(s)
+  2026-12-27T20:38:58.504Z  INFO [demo-trace-403938] 1 --- [vol-service] [nio-8081-exec-6] [0000663a38bea01290000abcdef12345-1926888d2687bfdb] t.m.vol.service.ReservationService  : Réservation 0faf546c-b76a-4b16-b400-8932cf6c9f10 créée (1 place(s) sur le vol 2)
+  2026-12-27T20:38:58.601Z  INFO [demo-trace-403938] 1 --- [vol-service] [nio-8081-exec-7] [0000663a38bea01290000abcdef12345-c21ebc00b3649658] t.m.vol.service.ReservationService  : Réservation 0faf546c-b76a-4b16-b400-8932cf6c9f10 confirmée
+[hotel] 2 ligne(s)
+  2026-12-27T20:38:58.543Z  INFO [demo-trace-403938] 1 --- [hotel-service] [nio-8082-exec-4] [0000663a38bea01290000abcdef12345-53c25a5ac2d4f97d] t.m.hotel.service.ReservationService  : Réservation 2bc342dc-a9f9-4d87-8b3c-f777509b3ff3 créée (chambre 2, du 2027-01-26 au 2027-01-28)
+  2026-12-27T20:38:58.620Z  INFO [demo-trace-403938] 1 --- [hotel-service] [nio-8082-exec-5] [0000663a38bea01290000abcdef12345-c33203b9c0b38b9e] t.m.hotel.service.ReservationService  : Réservation 2bc342dc-a9f9-4d87-8b3c-f777509b3ff3 confirmée
+[paiement] 1 ligne(s)
+  2026-12-27T20:38:58.576Z  INFO [demo-trace-403938] 1 --- [paiement-service] [nio-8083-exec-3] [0000663a38bea01290000abcdef12345-f5788f68a0bd5431] t.m.paiement.service.TransactionService  : DEBIT de 450.500 réussi sur le compte ***938
+
+=== La même trace vue par Jaeger (GET http://localhost:16686/api/traces/<traceId>) ===
+spans par service : {'orchestrateur-service': 12, 'vol-service': 3, 'paiement-service': 1, 'hotel-service': 2}
+  orchestrateur-service http post /api/v1/sejours                                        183.2 ms
+  orchestrateur-service http get                                                          13.3 ms
+  vol-service           http get /api/v1/vols/{id}                                         8.4 ms
+  orchestrateur-service http post                                                         19.6 ms
+  vol-service           http post /api/v1/reservations                                    16.3 ms
+  orchestrateur-service http post                                                         27.0 ms
+  hotel-service         http post /api/v1/reservations                                    21.3 ms
+  orchestrateur-service http post                                                         24.2 ms
+  paiement-service      http post /api/v1/comptes/{numero}/debits                         19.6 ms
+  orchestrateur-service http post                                                         14.8 ms
+  vol-service           http post /api/v1/reservations/{id}/confirmations                 12.1 ms
+  orchestrateur-service http post                                                         13.8 ms
+  hotel-service         http post /api/v1/reservations/{id}/confirmations                 10.9 ms

@@ -1,12 +1,10 @@
 package tn.miniprojet.hotel.service;
 
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -20,6 +18,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import tn.miniprojet.hotel.dto.ChambreRequete;
+import tn.miniprojet.hotel.dto.DisponibiliteReponse;
 import tn.miniprojet.hotel.model.Chambre;
 import tn.miniprojet.hotel.model.ReservationHotel;
 import tn.miniprojet.hotel.repository.ChambreRepository;
@@ -29,7 +29,6 @@ import tn.miniprojet.hotel.repository.ReservationHotelRepository;
 public class ChambreService {
 
     private static final Logger log = LoggerFactory.getLogger(ChambreService.class);
-    private static final BigDecimal PRIX_MAX = new BigDecimal("1000000");
 
     private final ChambreRepository chambres;
     private final ReservationHotelRepository reservations;
@@ -45,21 +44,18 @@ public class ChambreService {
     }
 
     @Transactional
-    public Chambre creer(Map<String, Object> corps) {
+    public Chambre creer(ChambreRequete demande) {
         Chambre chambre = new Chambre();
-        remplir(chambre, corps);
+        remplir(chambre, demande);
         Chambre creee = chambres.save(chambre);
         log.info("Chambre {} créée", creee.getId());
         return creee;
     }
 
     @Transactional(readOnly = true)
-    public Page<Chambre> lister(String type, String capaciteMin, String page, String size) {
-        int numero = Saisie.parametre(page, "page", 0, 0, 1_000_000);
-        int taille = Saisie.parametre(size, "size", 20, 1, 100);
-        int minimum = Saisie.parametre(capaciteMin, "capaciteMin", 0, 0, 1000);
-        String typeFiltre = type == null ? "" : type.trim();
-        return chambres.chercher(typeFiltre, minimum, PageRequest.of(numero, taille, Sort.by("id")));
+    public Page<Chambre> lister(String type, int capaciteMin, int page, int size) {
+                String typeFiltre = type == null ? "" : type.trim();
+        return chambres.chercher(typeFiltre, capaciteMin, PageRequest.of(page, size, Sort.by("id")));
     }
 
     @Transactional(readOnly = true)
@@ -68,10 +64,10 @@ public class ChambreService {
     }
 
     @Transactional
-    public Chambre remplacer(Long id, Map<String, Object> corps) {
+    public Chambre remplacer(Long id, ChambreRequete demande) {
         Chambre chambre = chambres.verrouiller(id).orElseThrow(() -> introuvable(id));
         Chambre nouvelle = new Chambre();
-        remplir(nouvelle, corps);
+        remplir(nouvelle, demande);
         verifierNouveauTotal(id, nouvelle.getNombreTotal());
         chambre.setType(nouvelle.getType());
         chambre.setCapacite(nouvelle.getCapacite());
@@ -96,10 +92,8 @@ public class ChambreService {
     }
 
     @Transactional(readOnly = true)
-    public List<Map<String, Object>> disponibilites(Long id, String debutTexte, String finTexte) {
+    public List<DisponibiliteReponse> disponibilites(Long id, LocalDate debut, LocalDate fin) {
         Chambre chambre = lire(id);
-        LocalDate debut = Saisie.date(debutTexte, "debut");
-        LocalDate fin = Saisie.date(finTexte, "fin");
         if (!fin.isAfter(debut)) {
             throw Saisie.erreur("La date 'fin' doit être après la date 'debut'");
         }
@@ -107,14 +101,10 @@ public class ChambreService {
             throw Saisie.erreur("La période ne doit pas dépasser " + nuitsMax + " nuits");
         }
         LocalDateTime maintenant = LocalDateTime.now(clock);
-        List<Map<String, Object>> resultat = new ArrayList<>();
+        List<DisponibiliteReponse> resultat = new ArrayList<>();
         for (LocalDate nuit = debut; nuit.isBefore(fin); nuit = nuit.plusDays(1)) {
             long reservees = reservations.occupation(id, nuit, maintenant);
-            Map<String, Object> ligne = new LinkedHashMap<>();
-            ligne.put("nuit", nuit.toString());
-            ligne.put("reservees", reservees);
-            ligne.put("disponibles", chambre.getNombreTotal() - reservees);
-            resultat.add(ligne);
+            resultat.add(new DisponibiliteReponse(nuit, reservees, chambre.getNombreTotal() - reservees));
         }
         return resultat;
     }
@@ -138,11 +128,11 @@ public class ChambreService {
         }
     }
 
-    private void remplir(Chambre chambre, Map<String, Object> corps) {
-        chambre.setType(Saisie.texte(corps, "type", 30));
-        chambre.setCapacite(Saisie.entier(corps, "capacite", 1, 20));
-        chambre.setNombreTotal(Saisie.entier(corps, "nombreTotal", 1, 1000));
-        chambre.setPrix(Saisie.decimal(corps, "prix", PRIX_MAX));
+    private void remplir(Chambre chambre, ChambreRequete demande) {
+        chambre.setType(demande.type());
+        chambre.setCapacite(demande.capacite());
+        chambre.setNombreTotal(demande.nombreTotal());
+        chambre.setPrix(demande.prix().setScale(3));
     }
 
     private ResponseStatusException introuvable(Long id) {

@@ -1,7 +1,6 @@
-Swagger UI et contrat, vérifiés en conditions réelles le 2026-12-27T11:45:23+01:00 (profil mariadb, hôtel simple sur 18082)
-vol (port 18081): swagger-ui/index.html=200 openapi.yaml=200 swagger-ui.html=302
-hotel-simple (port 18082): swagger-ui/index.html=200 openapi.yaml=200 swagger-ui.html=302
-paiement (port 8083): swagger-ui/index.html=200 openapi.yaml=200 swagger-ui.html=302
-
-Swagger UI de l'Hôtel B (robuste), port 18082, le 2026-12-27T11:47:36+01:00
-hotel-robuste: swagger-ui/index.html=200 openapi.yaml=200
+Swagger UI et contrat, services réels, le 2026-12-27T20:39:10+00:00
+orchestrateur=18080 : swagger-ui/index.html=200 openapi.yaml=200 swagger-ui.html=302
+vol=18081 : swagger-ui/index.html=200 openapi.yaml=200 swagger-ui.html=302
+hotel-robuste=18082 : swagger-ui/index.html=200 openapi.yaml=200 swagger-ui.html=302
+paiement=18083 : swagger-ui/index.html=200 openapi.yaml=200 swagger-ui.html=302
+hotel-simple=18082 : swagger-ui/index.html=200 openapi.yaml=200 swagger-ui.html=302

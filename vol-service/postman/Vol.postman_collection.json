@@ -32,11 +32,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/vols",
+          "raw": "{{baseUrl}}/api/v1/vols",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "vols"
           ],
           "query": []
@@ -73,11 +75,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/vols",
+          "raw": "{{baseUrl}}/api/v1/vols",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "vols"
           ],
           "query": []
@@ -114,11 +118,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/vols",
+          "raw": "{{baseUrl}}/api/v1/vols",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "vols"
           ],
           "query": []
@@ -151,11 +157,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/vols/{{volId}}",
+          "raw": "{{baseUrl}}/api/v1/vols/{{volId}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "vols",
             "{{volId}}"
           ],
@@ -185,11 +193,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/vols/999999",
+          "raw": "{{baseUrl}}/api/v1/vols/999999",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "vols",
             "999999"
           ],
@@ -219,11 +229,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/vols?depart=Tunis&arrivee=Paris",
+          "raw": "{{baseUrl}}/api/v1/vols?depart=Tunis&arrivee=Paris",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "vols"
           ],
           "query": [
@@ -281,11 +293,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -327,11 +341,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -372,11 +388,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -413,11 +431,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -458,11 +478,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -503,11 +525,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -548,11 +572,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations",
+          "raw": "{{baseUrl}}/api/v1/reservations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": []
@@ -586,11 +612,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/vols/{{volId}}",
+          "raw": "{{baseUrl}}/api/v1/vols/{{volId}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "vols",
             "{{volId}}"
           ],
@@ -621,11 +649,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations/{{resaId}}/confirmations",
+          "raw": "{{baseUrl}}/api/v1/reservations/{{resaId}}/confirmations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations",
             "{{resaId}}",
             "confirmations"
@@ -656,11 +686,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations/{{resaId}}/confirmations",
+          "raw": "{{baseUrl}}/api/v1/reservations/{{resaId}}/confirmations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations",
             "{{resaId}}",
             "confirmations"
@@ -692,11 +724,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations?cle={{cle}}",
+          "raw": "{{baseUrl}}/api/v1/reservations?cle={{cle}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations"
           ],
           "query": [
@@ -731,11 +765,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations/{{resaId}}/annulations",
+          "raw": "{{baseUrl}}/api/v1/reservations/{{resaId}}/annulations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations",
             "{{resaId}}",
             "annulations"
@@ -766,11 +802,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations/{{resaId}}/annulations",
+          "raw": "{{baseUrl}}/api/v1/reservations/{{resaId}}/annulations",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations",
             "{{resaId}}",
             "annulations"
@@ -802,11 +840,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/vols/{{volId}}",
+          "raw": "{{baseUrl}}/api/v1/vols/{{volId}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "vols",
             "{{volId}}"
           ],
@@ -836,11 +876,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/reservations/inconnue",
+          "raw": "{{baseUrl}}/api/v1/reservations/inconnue",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "reservations",
             "inconnue"
           ],
@@ -870,11 +912,13 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/vols/{{volId}}",
+          "raw": "{{baseUrl}}/api/v1/vols/{{volId}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "vols",
             "{{volId}}"
           ],
@@ -899,11 +943,13 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/vols",
+          "raw": "{{baseUrl}}/api/v1/vols",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "api",
+            "v1",
             "vols"
           ],
           "query": []

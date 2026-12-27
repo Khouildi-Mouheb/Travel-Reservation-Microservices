@@ -1,8 +1,6 @@
 package tn.miniprojet.orchestrateur.client;
 
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.time.Duration;
 import java.util.EnumMap;
 import java.util.Map;
 import org.slf4j.MDC;
@@ -10,7 +8,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -20,18 +17,17 @@ import org.springframework.web.client.RestClientException;
 public class ServiceClient {
 
     private static final int TENTATIVES = 3;
+    private static final String VERSION_API = "/api/v1";
     private static final ParameterizedTypeReference<Map<String, Object>> JSON = new ParameterizedTypeReference<>() { };
 
     private final RestClient http;
     private final Map<ServiceDistant, String> urls;
     private final Map<ServiceDistant, Disjoncteur> disjoncteurs = new EnumMap<>(ServiceDistant.class);
 
-    public ServiceClient(@Value("${services.vol}") String vol, @Value("${services.hotel}") String hotel,
+    public ServiceClient(RestClient.Builder builder,
+                         @Value("${services.vol}") String vol, @Value("${services.hotel}") String hotel,
                          @Value("${services.paiement}") String paiement, @Value("${services.api-key}") String cleApi) {
-        var fabrique = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
-                .version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(1)).build());
-        fabrique.setReadTimeout(Duration.ofSeconds(3));
-        http = RestClient.builder().requestFactory(fabrique).defaultHeader("X-API-Key", cleApi).build();
+        http = builder.defaultHeader("X-API-Key", cleApi).build();
         urls = Map.of(ServiceDistant.VOL, vol, ServiceDistant.HOTEL, hotel, ServiceDistant.PAIEMENT, paiement);
         for (ServiceDistant service : ServiceDistant.values()) {
             disjoncteurs.put(service, new Disjoncteur());
@@ -77,7 +73,7 @@ public class ServiceClient {
 
     private Reponse essayer(ServiceDistant service, HttpMethod methode, String chemin, Object corps, String cle) {
         try {
-            var requete = http.method(methode).uri(URI.create(urls.get(service) + chemin));
+            var requete = http.method(methode).uri(URI.create(urls.get(service) + VERSION_API + chemin));
             if (MDC.get("correlationId") != null) {
                 requete.header("X-Correlation-ID", MDC.get("correlationId"));
             }
