@@ -1,6 +1,5 @@
 # Projet « Réservation de séjours » (Tour Operator)
 
-**Modules :** Services Web (M. Mohamed Ramzi Haddad) et SOA / architecture microservices
 **École :** ENIT, Tunisie
 
 ## Groupe
@@ -11,7 +10,6 @@
 | Lina Berez |
 | Hazem Haddar |
 | Heni Abid |
-
 
 ## Dépôt git
 
