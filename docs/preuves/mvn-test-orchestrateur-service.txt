@@ -1,13 +1,7 @@
 Projet : orchestrateur-service
-Date : 2026-12-27T11:48:44+01:00
-Commande : mvn -q test (dans orchestrateur-service/)
-Java : openjdk version "21.0.13.1" 2026-11-17 LTS
-Maven : Apache Maven 3.9.9 (8e8579a9e76f7d015ee5ec7bfcdc97d260186937)
-Profil : h2 (base en mémoire, mode MariaDB)
-Code de sortie : 0
+Date : 2026-12-27. Commande : mvn test, image maven:3.9-eclipse-temurin-21 (Java 21), base H2 en mode PostgreSQL
 
-Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.770 s : tn.miniprojet.orchestrateur.DocumentationTest
-Tests run: 30, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.906 s : tn.miniprojet.orchestrateur.OrchestrationTest
-Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.529 s : tn.miniprojet.orchestrateur.SecuriteTest
+Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 17.74 s -- in tn.miniprojet.orchestrateur.SejourTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.582 s -- in tn.miniprojet.orchestrateur.ServiceClientTest
 
-TOTAL : Tests run: 43, Failures: 0, Errors: 0, Skipped: 0
+TOTAL : Tests run: 23, Failures: 0, Errors: 0, Skipped: 0

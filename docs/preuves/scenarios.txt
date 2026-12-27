@@ -1,3 +1,4 @@
+Appels directs aux services Vol, Hôtel et Paiement (extrait : les appels à l'orchestrateur sont dans orchestrateur.txt)
 Scénarios principal lancés le 2026-12-27T11:42:58+01:00 (mode de démarrage : mariadb robuste, MariaDB ou H2 selon le profil)
 
 ==============================================================
@@ -41,132 +42,6 @@ HTTP 201 (0.03 s)
 Vol 1 = 1 (3 places), Vol 2 = 2 (1 place), chambre = 1 (2 chambres), comptes RICHE-1798368178 et PAUVRE-1798368178
 
 ==============================================================
-(a) Séjour nominal : attendu 201 CONFIRME
-==============================================================
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ nominal-1798368178 -d \{\"volId\":1\,\"nombrePlaces\":1\,\"chambreId\":1\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"RICHE-1798368178\"\} 
-HTTP 201 (0.95 s)
-  < X-Correlation-ID: 92503e57-c3d0-4b06-a09e-1a91132157b8
-  < Location: /sejours/3ed9a5d9-db90-472d-a689-9624bbed3509
-  < Content-Type: application/json
-{"cause":null,"chambreId":1,"cleIdempotence":"nominal-1798368178","clientId":"client-demo","compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:00.619Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","id":"3ed9a5d9-db90-472d-a689-9624bbed3509","majA":"2026-12-27T10:43:01.393Z","montantTotal":450.500,"nombreChambres":1,"nombrePlaces":1,"resaHotelId":"d8ae83cf-5046-447d-95cf-3e9463e5c70e","resaVolId":"f6d93535-cd56-423b-9f5c-4e9a529cf7c0","statut":"CONFIRME","tentativesReprise":0,"transactionId":"a2cf5831-e137-4e34-a568-4687eacb26c8","volId":1}
-
---- état des stocks et des soldes (après le séjour nominal)
-vol 1 : dispo=2
-chambre nuits : [{"nuit":"2027-01-26","reservees":1,"disponibles":1},{"nuit":"2027-01-27","reservees":1,"disponibles":1}]
-RICHE-1798368178 : 9549.5  |  PAUVRE-1798368178 : 10.0
-$ curl -X GET http://localhost:8080/sejours/3ed9a5d9-db90-472d-a689-9624bbed3509/journal -H Authorization:\ Bearer\ <JETON-MASQUE> 
-HTTP 200 (0.05 s)
-  < X-Correlation-ID: 8bb0b599-a176-4d88-99b6-3f44a43545a6
-  < Content-Type: application/json
-[{"creeA":"2026-12-27T10:43:00.839Z","detail":"Vol 1 vérifié","etape":"VOL_VERIFIER","httpStatus":200,"id":1,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1},{"creeA":"2026-12-27T10:43:00.959Z","detail":"Réservation f6d93535-cd56-423b-9f5c-4e9a529cf7c0","etape":"VOL_RESERVER","httpStatus":201,"id":2,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1},{"creeA":"2026-12-27T10:43:01.101Z","detail":"Réservation d8ae83cf-5046-447d-95cf-3e9463e5c70e","etape":"HOTEL_RESERVER","httpStatus":201,"id":3,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1},{"creeA":"2026-12-27T10:43:01.287Z","detail":"Transaction a2cf5831-e137-4e34-a568-4687eacb26c8","etape":"PAIEMENT_DEBITER","httpStatus":201,"id":4,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1},{"creeA":"2026-12-27T10:43:01.329Z","detail":"Réservation f6d93535-cd56-423b-9f5c-4e9a529cf7c0 confirmée","etape":"VOL_CONFIRMER","httpStatus":200,"id":5,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1},{"creeA":"2026-12-27T10:43:01.385Z","detail":"Réservation d8ae83cf-5046-447d-95cf-3e9463e5c70e confirmée","etape":"HOTEL_CONFIRMER","httpStatus":200,"id":6,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1}]
-
-
-==============================================================
-(b) Idempotence : même clé, même demande => 200 et même séjour ; même clé, autre demande => 422
-==============================================================
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ nominal-1798368178 -d \{\"volId\":1\,\"nombrePlaces\":1\,\"chambreId\":1\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"RICHE-1798368178\"\} 
-HTTP 200 (0.02 s)
-  < X-Correlation-ID: d62d867c-2300-4e59-8a73-71bc48e9471d
-  < Content-Type: application/json
-{"cause":null,"chambreId":1,"cleIdempotence":"nominal-1798368178","clientId":"client-demo","compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:00.619Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","id":"3ed9a5d9-db90-472d-a689-9624bbed3509","majA":"2026-12-27T10:43:01.393Z","montantTotal":450.500,"nombreChambres":1,"nombrePlaces":1,"resaHotelId":"d8ae83cf-5046-447d-95cf-3e9463e5c70e","resaVolId":"f6d93535-cd56-423b-9f5c-4e9a529cf7c0","statut":"CONFIRME","tentativesReprise":0,"transactionId":"a2cf5831-e137-4e34-a568-4687eacb26c8","volId":1}
-
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ nominal-1798368178 -d \{\"volId\":1\,\"nombrePlaces\":2\,\"chambreId\":1\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"RICHE-1798368178\"\} 
-HTTP 422 (0.05 s)
-  < X-Correlation-ID: fabff70b-baa6-4f5e-a512-a12d40785baa
-  < Content-Type: application/problem+json
-{"detail":"Clé déjà utilisée avec une autre demande","instance":"/sejours","status":422,"title":"Unprocessable Content"}
-
---- état des stocks et des soldes (après le rejeu (inchangé))
-vol 1 : dispo=2
-chambre nuits : [{"nuit":"2027-01-26","reservees":1,"disponibles":1},{"nuit":"2027-01-27","reservees":1,"disponibles":1}]
-RICHE-1798368178 : 9549.5  |  PAUVRE-1798368178 : 10.0
-
-==============================================================
-(c) Refus métier : vol complet, chambre complète, dates incohérentes
-==============================================================
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ vol-complet-1798368178 -d \{\"volId\":2\,\"nombrePlaces\":2\,\"chambreId\":1\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"RICHE-1798368178\"\} 
-HTTP 409 (0.16 s)
-  < X-Correlation-ID: c3e38880-2b2c-43ca-8a3d-f4d581dfe4c1
-  < Content-Type: application/problem+json
-{"detail":"Plus assez de places disponibles","instance":"/sejours","status":409,"title":"Séjour en échec : VOL_COMPLET","cause":"VOL_COMPLET","sejourId":"43465eec-c732-434c-ae05-d7223ebd5cfb"}
-
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ chambre-pleine-1798368178 -d \{\"volId\":1\,\"nombrePlaces\":1\,\"chambreId\":1\,\"nombreChambres\":3\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"RICHE-1798368178\"\} 
-HTTP 409 (0.26 s)
-  < X-Correlation-ID: 8a294684-cbda-4c3a-849c-261196998278
-  < Content-Type: application/problem+json
-{"detail":"Chambre complète la nuit du 2027-01-26","instance":"/sejours","status":409,"title":"Séjour en échec : CHAMBRE_COMPLETE","cause":"CHAMBRE_COMPLETE","sejourId":"624489b2-50c1-45ee-9103-de45bb6bbd39"}
-
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ dates-1798368178 -d \{\"volId\":1\,\"nombrePlaces\":1\,\"chambreId\":1\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-27\"\,\"dateFin\":\"2027-01-29\"\,\"compteNumero\":\"RICHE-1798368178\"\} 
-HTTP 409 (0.11 s)
-  < X-Correlation-ID: 003bdd7f-50d2-4981-8b4f-9157bb87b458
-  < Content-Type: application/problem+json
-{"detail":"Le vol part le 2027-01-26 mais le séjour commence le 2027-01-27","instance":"/sejours","status":409,"title":"Séjour en échec : DATES_INCOHERENTES","cause":"DATES_INCOHERENTES","sejourId":"053ad8bb-cbe1-46b5-a661-538463e7ff4a"}
-
---- état des stocks et des soldes (après les trois refus (inchangé : tout est compensé))
-vol 1 : dispo=2
-chambre nuits : [{"nuit":"2027-01-26","reservees":1,"disponibles":1},{"nuit":"2027-01-27","reservees":1,"disponibles":1}]
-RICHE-1798368178 : 9549.5  |  PAUVRE-1798368178 : 10.0
-
-==============================================================
-(d) Solde insuffisant : attendu 409 SOLDE_INSUFFISANT et compensation vol + hôtel
-==============================================================
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ solde-1798368178 -d \{\"volId\":1\,\"nombrePlaces\":1\,\"chambreId\":1\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"PAUVRE-1798368178\"\} 
-HTTP 409 (0.35 s)
-  < X-Correlation-ID: 43708e4c-432b-4002-801c-ea75290fa0b2
-  < Content-Type: application/problem+json
-{"detail":"Solde insuffisant","instance":"/sejours","status":409,"title":"Séjour en échec : SOLDE_INSUFFISANT","cause":"SOLDE_INSUFFISANT","sejourId":"e282976a-afd5-426b-a5ef-31b4234a05d8"}
-
-$ curl -X GET http://localhost:8080/sejours/e282976a-afd5-426b-a5ef-31b4234a05d8/journal -H Authorization:\ Bearer\ <JETON-MASQUE> 
-HTTP 200 (0.03 s)
-  < X-Correlation-ID: c83a89a3-4a53-4733-91d1-342fde76b71a
-  < Content-Type: application/json
-[{"creeA":"2026-12-27T10:43:03.183Z","detail":"Vol 1 vérifié","etape":"VOL_VERIFIER","httpStatus":200,"id":14,"resultat":"OK","sejourId":"e282976a-afd5-426b-a5ef-31b4234a05d8","tentatives":1},{"creeA":"2026-12-27T10:43:03.222Z","detail":"Réservation 9cbbc347-75c3-4721-b977-70d796b46e5b","etape":"VOL_RESERVER","httpStatus":201,"id":15,"resultat":"OK","sejourId":"e282976a-afd5-426b-a5ef-31b4234a05d8","tentatives":1},{"creeA":"2026-12-27T10:43:03.278Z","detail":"Réservation 39c114a5-3eff-4c75-84cd-f672c15df382","etape":"HOTEL_RESERVER","httpStatus":201,"id":16,"resultat":"OK","sejourId":"e282976a-afd5-426b-a5ef-31b4234a05d8","tentatives":1},{"creeA":"2026-12-27T10:43:03.345Z","detail":"Solde insuffisant","etape":"PAIEMENT_DEBITER","httpStatus":409,"id":17,"resultat":"REFUS","sejourId":"e282976a-afd5-426b-a5ef-31b4234a05d8","tentatives":1},{"creeA":"2026-12-27T10:43:03.400Z","detail":"Réservation 39c114a5-3eff-4c75-84cd-f672c15df382 annulée","etape":"HOTEL_ANNULER","httpStatus":200,"id":18,"resultat":"OK","sejourId":"e282976a-afd5-426b-a5ef-31b4234a05d8","tentatives":1},{"creeA":"2026-12-27T10:43:03.440Z","detail":"Réservation 9cbbc347-75c3-4721-b977-70d796b46e5b annulée","etape":"VOL_ANNULER","httpStatus":200,"id":19,"resultat":"OK","sejourId":"e282976a-afd5-426b-a5ef-31b4234a05d8","tentatives":1}]
-
---- état des stocks et des soldes (après l'échec du paiement)
-vol 1 : dispo=2
-chambre nuits : [{"nuit":"2027-01-26","reservees":1,"disponibles":1},{"nuit":"2027-01-27","reservees":1,"disponibles":1}]
-RICHE-1798368178 : 9549.5  |  PAUVRE-1798368178 : 10.0
-$ curl -X GET http://localhost:8080/sejours/e282976a-afd5-426b-a5ef-31b4234a05d8 -H Authorization:\ Bearer\ <JETON-MASQUE> 
-HTTP 200 (0.02 s)
-  < X-Correlation-ID: 4e4fcc7a-7505-4ec4-84ae-51f5f4a96c2d
-  < Content-Type: application/json
-{"cause":"SOLDE_INSUFFISANT","chambreId":1,"cleIdempotence":"solde-1798368178","clientId":"client-demo","compteNumero":"PAUVRE-1798368178","creeA":"2026-12-27T10:43:03.141Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","id":"e282976a-afd5-426b-a5ef-31b4234a05d8","majA":"2026-12-27T10:43:03.451Z","montantTotal":450.500,"nombreChambres":1,"nombrePlaces":1,"resaHotelId":"39c114a5-3eff-4c75-84cd-f672c15df382","resaVolId":"9cbbc347-75c3-4721-b977-70d796b46e5b","statut":"ECHEC","tentativesReprise":0,"transactionId":null,"volId":1}
-
-
-==============================================================
-(e) Annulation du séjour confirmé (a) : attendu ANNULE, stocks et solde restitués
-==============================================================
-$ curl -X POST http://localhost:8080/sejours/3ed9a5d9-db90-472d-a689-9624bbed3509/annulations -H Authorization:\ Bearer\ <JETON-MASQUE> 
-HTTP 200 (0.18 s)
-  < X-Correlation-ID: 4a707468-c731-48f1-a2d0-e78beb96c3c8
-  < Content-Type: application/json
-{"cause":"ANNULATION_CLIENT","chambreId":1,"cleIdempotence":"nominal-1798368178","clientId":"client-demo","compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:00.619Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","id":"3ed9a5d9-db90-472d-a689-9624bbed3509","majA":"2026-12-27T10:43:04.073Z","montantTotal":450.500,"nombreChambres":1,"nombrePlaces":1,"resaHotelId":"d8ae83cf-5046-447d-95cf-3e9463e5c70e","resaVolId":"f6d93535-cd56-423b-9f5c-4e9a529cf7c0","statut":"ANNULE","tentativesReprise":0,"transactionId":"a2cf5831-e137-4e34-a568-4687eacb26c8","volId":1}
-
-$ curl -X POST http://localhost:8080/sejours/3ed9a5d9-db90-472d-a689-9624bbed3509/annulations -H Authorization:\ Bearer\ <JETON-MASQUE> 
-HTTP 200 (0.03 s)
-  < X-Correlation-ID: 1d631504-ac4c-4864-a3e1-138c4cfb9784
-  < Content-Type: application/json
-{"cause":"ANNULATION_CLIENT","chambreId":1,"cleIdempotence":"nominal-1798368178","clientId":"client-demo","compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:00.619Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","id":"3ed9a5d9-db90-472d-a689-9624bbed3509","majA":"2026-12-27T10:43:04.073Z","montantTotal":450.500,"nombreChambres":1,"nombrePlaces":1,"resaHotelId":"d8ae83cf-5046-447d-95cf-3e9463e5c70e","resaVolId":"f6d93535-cd56-423b-9f5c-4e9a529cf7c0","statut":"ANNULE","tentativesReprise":0,"transactionId":"a2cf5831-e137-4e34-a568-4687eacb26c8","volId":1}
-
---- état des stocks et des soldes (après l'annulation)
-vol 1 : dispo=3
-chambre nuits : [{"nuit":"2027-01-26","reservees":0,"disponibles":2},{"nuit":"2027-01-27","reservees":0,"disponibles":2}]
-RICHE-1798368178 : 10000.0  |  PAUVRE-1798368178 : 10.0
-$ curl -X GET http://localhost:8080/sejours/3ed9a5d9-db90-472d-a689-9624bbed3509/journal -H Authorization:\ Bearer\ <JETON-MASQUE> 
-HTTP 200 (0.03 s)
-  < X-Correlation-ID: e21f9f1f-c6af-4d76-9cd6-0cb3a813349d
-  < Content-Type: application/json
-[{"creeA":"2026-12-27T10:43:00.839Z","detail":"Vol 1 vérifié","etape":"VOL_VERIFIER","httpStatus":200,"id":1,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1},{"creeA":"2026-12-27T10:43:00.959Z","detail":"Réservation f6d93535-cd56-423b-9f5c-4e9a529cf7c0","etape":"VOL_RESERVER","httpStatus":201,"id":2,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1},{"creeA":"2026-12-27T10:43:01.101Z","detail":"Réservation d8ae83cf-5046-447d-95cf-3e9463e5c70e","etape":"HOTEL_RESERVER","httpStatus":201,"id":3,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1},{"creeA":"2026-12-27T10:43:01.287Z","detail":"Transaction a2cf5831-e137-4e34-a568-4687eacb26c8","etape":"PAIEMENT_DEBITER","httpStatus":201,"id":4,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1},{"creeA":"2026-12-27T10:43:01.329Z","detail":"Réservation f6d93535-cd56-423b-9f5c-4e9a529cf7c0 confirmée","etape":"VOL_CONFIRMER","httpStatus":200,"id":5,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1},{"creeA":"2026-12-27T10:43:01.385Z","detail":"Réservation d8ae83cf-5046-447d-95cf-3e9463e5c70e confirmée","etape":"HOTEL_CONFIRMER","httpStatus":200,"id":6,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1},{"creeA":"2026-12-27T10:43:04.009Z","detail":"Transaction a2cf5831-e137-4e34-a568-4687eacb26c8 annulée","etape":"PAIEMENT_ANNULER","httpStatus":200,"id":20,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1},{"creeA":"2026-12-27T10:43:04.039Z","detail":"Réservation d8ae83cf-5046-447d-95cf-3e9463e5c70e annulée","etape":"HOTEL_ANNULER","httpStatus":200,"id":21,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1},{"creeA":"2026-12-27T10:43:04.068Z","detail":"Réservation f6d93535-cd56-423b-9f5c-4e9a529cf7c0 annulée","etape":"VOL_ANNULER","httpStatus":200,"id":22,"resultat":"OK","sejourId":"3ed9a5d9-db90-472d-a689-9624bbed3509","tentatives":1}]
-
-$ curl -X GET http://localhost:8083/transactions?compteNumero=RICHE-1798368178 -H X-API-Key:\ <CLE_API> 
-HTTP 200 (0.05 s)
-  < X-Correlation-ID: 76f16ce7-389b-4a36-8f57-c162cc4e9060
-  < X-Total-Count: 1
-  < Content-Type: application/json
-[{"compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:01.240Z","id":"a2cf5831-e137-4e34-a568-4687eacb26c8","majA":"2026-12-27T10:43:03.972Z","montant":450.500,"soldeApres":10000.000,"statut":"ANNULEE","type":"DEBIT"}]
-
-
-==============================================================
 (f) Paiement lent : appel DIRECT au Paiement avec X-Simulate-Delay-Ms (l'orchestrateur ne transmet pas ces en-têtes)
 ==============================================================
 $ curl -X POST http://localhost:8083/comptes/RICHE-1798368178/debits -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ lent-1798368178 -H X-Simulate-Delay-Ms:\ 3500 -d \{\"montant\":1\} 
@@ -189,7 +64,6 @@ HTTP 200 (0.02 s)
   < X-Total-Count: 1
   < Content-Type: application/json
 [{"compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:08.151Z","id":"eab4d750-b6c9-4310-9e5e-78bbe9b7908d","majA":"2026-12-27T10:43:08.151Z","montant":1.000,"soldeApres":9999.000,"statut":"REUSSIE","type":"DEBIT"}]
-
 
 ==============================================================
 (h) Sécurité entre services : clé d'API
@@ -219,7 +93,6 @@ HTTP 200 (0.04 s)
   < Content-Type: application/json
 [{"arrivee":"Paris","dateDepart":"2027-01-26T08:30:00.000Z","depart":"Tunis","id":1,"nombreDispo":3,"nombreTotal":3,"numeroVol":"TU178","prix":250.500}]
 
-
 ==============================================================
 (i) Types de contenu et validation
 ==============================================================
@@ -240,73 +113,6 @@ HTTP 400 (0.03 s)
   < X-Correlation-ID: 5ff861f8-a201-4ed2-8d06-6c5cb68b9d30
   < Content-Type: application/problem+json
 {"detail":"Les champs 'depart' et 'arrivee' doivent être différents","instance":"/vols","status":400,"title":"Bad Request"}
-
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ text/plain -H Idempotency-Key:\ txt-1798368178 -d bonjour 
-HTTP 415 (0.02 s)
-  < X-Correlation-ID: fd32dacd-8d4b-4b62-a32f-facf9a416c20
-  < Content-Type: application/problem+json
-{"detail":"Content-Type 'text/plain' is not supported.","instance":"/sejours","status":415,"title":"Unsupported Media Type"}
-
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -d \{\"volId\":1\,\"nombrePlaces\":1\,\"chambreId\":1\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"RICHE-1798368178\"\} 
-HTTP 400 (0.02 s)
-  < X-Correlation-ID: 3f588c0d-5701-4a8f-8017-efb706783a7e
-  < Content-Type: application/problem+json
-{"detail":"L'en-tête Idempotency-Key est obligatoire","instance":"/sejours","status":400,"title":"Bad Request"}
-
-
-==============================================================
-(j) Authentification JWT et autorisation
-==============================================================
-$ curl -X POST http://localhost:8080/auth/token -H Content-Type:\ application/json -d \{\"clientId\":\"client-demo\"\,\"clientSecret\":\"Demo-Client-1\"\} 
-HTTP 200 (0.13 s)
-  < X-Correlation-ID: 0306ad13-cebd-4ca4-acf9-7359f591e0ee
-  < Cache-Control: no-store
-  < Content-Type: application/json
-{"token_type":"Bearer","expires_in":900,"access_token":"<JETON-MASQUE>"}
-
-$ curl -X GET http://localhost:8080/sejours '' 
-HTTP 401 (0.02 s)
-  < WWW-Authenticate: Bearer
-  < Content-Type: application/problem+json;charset=UTF-8
-{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Authentification requise","instance":"/sejours"}
-
-$ curl -X GET http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> 
-HTTP 401 (0.02 s)
-  < WWW-Authenticate: Bearer error="invalid_token"
-  < Content-Type: application/problem+json;charset=UTF-8
-{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Jeton invalide ou expiré","instance":"/sejours"}
-
-$ curl -X GET http://localhost:8080/sejours -H X-API-Key:\ <CLE_API> 
-HTTP 401 (0.02 s)
-  < WWW-Authenticate: Bearer
-  < Content-Type: application/problem+json;charset=UTF-8
-{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Authentification requise","instance":"/sejours"}
-
-$ curl -X GET http://localhost:8080/sejours/3ed9a5d9-db90-472d-a689-9624bbed3509 -H Authorization:\ Bearer\ <JETON-MASQUE> 
-HTTP 403 (0.03 s)
-  < X-Correlation-ID: f5836d54-e819-4c57-99fb-b458ea40fa0a
-  < Content-Type: application/problem+json
-{"detail":"Ce séjour appartient à un autre client","instance":"/sejours/3ed9a5d9-db90-472d-a689-9624bbed3509","status":403,"title":"Forbidden"}
-
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ admin-1798368178 -d \{\"volId\":1\,\"nombrePlaces\":1\,\"chambreId\":1\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"RICHE-1798368178\"\} 
-HTTP 403 (0.02 s)
-  < X-Correlation-ID: 48cdafe7-a9a2-44ab-b3f3-0a714aedb61d
-  < Content-Type: application/problem+json
-{"detail":"Un administrateur ne peut pas créer de séjour","instance":"/sejours","status":403,"title":"Forbidden"}
-
-$ curl -X GET http://localhost:8080/sejours/3ed9a5d9-db90-472d-a689-9624bbed3509 -H Authorization:\ Bearer\ <JETON-MASQUE> 
-HTTP 200 (0.03 s)
-  < X-Correlation-ID: 3d9ef04a-2b2a-4bb8-b175-3c10a9a4e5c1
-  < Content-Type: application/json
-{"cause":"ANNULATION_CLIENT","chambreId":1,"cleIdempotence":"nominal-1798368178","clientId":"client-demo","compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:00.619Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","id":"3ed9a5d9-db90-472d-a689-9624bbed3509","majA":"2026-12-27T10:43:04.073Z","montantTotal":450.500,"nombreChambres":1,"nombrePlaces":1,"resaHotelId":"d8ae83cf-5046-447d-95cf-3e9463e5c70e","resaVolId":"f6d93535-cd56-423b-9f5c-4e9a529cf7c0","statut":"ANNULE","tentativesReprise":0,"transactionId":"a2cf5831-e137-4e34-a568-4687eacb26c8","volId":1}
-
-$ curl -X GET http://localhost:8080/sejours?clientId=client-demo -H Authorization:\ Bearer\ <JETON-MASQUE> 
-HTTP 200 (0.04 s)
-  < X-Correlation-ID: db4e8879-7bd8-4fd3-8c9a-c20a0009b1c1
-  < X-Total-Count: 5
-  < Content-Type: application/json
-[{"cause":"ANNULATION_CLIENT","chambreId":1,"cleIdempotence":"nominal-1798368178","clientId":"client-demo","compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:00.619Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","id":"3ed9a5d9-db90-472d-a689-9624bbed3509","majA":"2026-12-27T10:43:04.073Z","montantTotal":450.500,"nombreChambres":1,"nombrePlaces":1,"resaHotelId":"d8ae83cf-5046-447d-95cf-3e9463e5c70e","resaVolId":"f6d93535-cd56-423b-9f5c-4e9a529cf7c0","statut":"ANNULE","tentativesReprise":0,"transactionId":"a2cf5831-e137-4e34-a568-4687eacb26c8","volId":1},{"cause":"VOL_COMPLET","chambreId":1,"cleIdempotence":"vol-complet-1798368178","clientId":"client-demo","compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:02.252Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","id":"43465eec-c732-434c-ae05-d7223ebd5cfb","majA":"2026-12-27T10:43:02.361Z","montantTotal":null,"nombreChambres":1,"nombrePlaces":2,"resaHotelId":null,"resaVolId":null,"statut":"ECHEC","tentativesReprise":0,"transactionId":null,"volId":2},{"cause":"CHAMBRE_COMPLETE","chambreId":1,"cleIdempotence":"chambre-pleine-1798368178","clientId":"client-demo","compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:02.468Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","id":"624489b2-50c1-45ee-9103-de45bb6bbd39","majA":"2026-12-27T10:43:02.680Z","montantTotal":null,"nombreChambres":3,"nombrePlaces":1,"resaHotelId":null,"resaVolId":"4f5298d2-8fa3-43c6-a96a-2a020f89bb0d","statut":"ECHEC","tentativesReprise":0,"transactionId":null,"volId":1},{"cause":"DATES_INCOHERENTES","chambreId":1,"cleIdempotence":"dates-1798368178","clientId":"client-demo","compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:02.787Z","dateDebut":"2027-01-27","dateFin":"2027-01-29","id":"053ad8bb-cbe1-46b5-a661-538463e7ff4a","majA":"2026-12-27T10:43:02.857Z","montantTotal":null,"nombreChambres":1,"nombrePlaces":1,"resaHotelId":null,"resaVolId":null,"statut":"ECHEC","tentativesReprise":0,"transactionId":null,"volId":1},{"cause":"SOLDE_INSUFFISANT","chambreId":1,"cleIdempotence":"solde-1798368178","clientId":"client-demo","compteNumero":"PAUVRE-1798368178","creeA":"2026-12-27T10:43:03.141Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","id":"e282976a-afd5-426b-a5ef-31b4234a05d8","majA":"2026-12-27T10:43:03.451Z","montantTotal":450.500,"nombreChambres":1,"nombrePlaces":1,"resaHotelId":"39c114a5-3eff-4c75-84cd-f672c15df382","resaVolId":"9cbbc347-75c3-4721-b977-70d796b46e5b","statut":"ECHEC","tentativesReprise":0,"transactionId":null,"volId":1}]
-
 
 ==============================================================
 (k) Hôtel B : le rejeu de la même clé ne crée qu'une seule réservation
@@ -331,7 +137,6 @@ HTTP 200 (0.04 s)
   < Content-Type: application/json
 [{"chambreId":1,"creeA":"2026-12-27T10:43:09.893Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","expireA":"2026-12-27T10:53:09.893Z","id":"6c5d9c66-16ff-436d-b39d-c2007445c75a","majA":"2026-12-27T10:43:09.893Z","montantTotal":200.000,"nombre":1,"nuits":2,"statut":"EN_ATTENTE"}]
 
-
 ==============================================================
 (l) Hôtel B : disponibilité nuit par nuit
 ==============================================================
@@ -340,188 +145,6 @@ HTTP 200 (0.04 s)
   < X-Correlation-ID: f3cca4bf-b862-4654-88b8-e42091abe60b
   < Content-Type: application/json
 [{"nuit":"2027-01-26","reservees":1,"disponibles":1},{"nuit":"2027-01-27","reservees":1,"disponibles":1},{"nuit":"2027-01-28","reservees":0,"disponibles":2},{"nuit":"2027-01-29","reservees":0,"disponibles":2}]
-
-
-==============================================================
-(m) Corrélation : le même X-Correlation-ID dans les logs de plusieurs services
-==============================================================
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ corr-1798368178 -H X-Correlation-ID:\ preuve-1798368178 -d \{\"volId\":1\,\"nombrePlaces\":1\,\"chambreId\":1\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"RICHE-1798368178\"\} 
-HTTP 201 (0.39 s)
-  < X-Correlation-ID: preuve-1798368178
-  < Location: /sejours/38483949-1517-4425-83be-75763cf884aa
-  < Content-Type: application/json
-{"cause":null,"chambreId":1,"cleIdempotence":"corr-1798368178","clientId":"client-demo","compteNumero":"RICHE-1798368178","creeA":"2026-12-27T10:43:10.304Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","id":"38483949-1517-4425-83be-75763cf884aa","majA":"2026-12-27T10:43:10.643Z","montantTotal":450.500,"nombreChambres":1,"nombrePlaces":1,"resaHotelId":"592916e1-0add-4b78-afc9-e4fbff483d78","resaVolId":"cba61f5f-b177-4e4a-962e-bb47b69f0094","statut":"CONFIRME","tentativesReprise":0,"transactionId":"23413ef2-3351-4548-b59d-a2ab3601dcb6","volId":1}
-
---- lignes de log contenant preuve-1798368178 dans orchestrateur.log
-2026-12-27T11:43:10.315+01:00  INFO [preuve-1798368178] 35529 --- [orchestrateur-service] [nio-8080-exec-3] t.m.orchestrateur.service.SejourService  : Séjour 38483949-1517-4425-83be-75763cf884aa créé pour le client client-demo
-2026-12-27T11:43:10.362+01:00  INFO [preuve-1798368178] 35529 --- [orchestrateur-service] [nio-8080-exec-3] t.m.o.service.OrchestrationService       : Séjour 38483949-1517-4425-83be-75763cf884aa étape VOL_VERIFIER : OK (1 tentat
-2026-12-27T11:43:10.406+01:00  INFO [preuve-1798368178] 35529 --- [orchestrateur-service] [nio-8080-exec-3] t.m.o.service.OrchestrationService       : Séjour 38483949-1517-4425-83be-75763cf884aa étape VOL_RESERVER : OK (1 tentat
-2026-12-27T11:43:10.467+01:00  INFO [preuve-1798368178] 35529 --- [orchestrateur-service] [nio-8080-exec-3] t.m.o.service.OrchestrationService       : Séjour 38483949-1517-4425-83be-75763cf884aa étape HOTEL_RESERVER : OK (1 tent
---- lignes de log contenant preuve-1798368178 dans vol.log
-2026-12-27T11:43:10.385+01:00  INFO [preuve-1798368178] 34881 --- [vol-service] [io-18081-exec-1] t.m.vol.service.ReservationService       : Réservation cba61f5f-b177-4e4a-962e-bb47b69f0094 créée (1 place(s) sur le vol 1)
-2026-12-27T11:43:10.571+01:00  INFO [preuve-1798368178] 34881 --- [vol-service] [io-18081-exec-2] t.m.vol.service.ReservationService       : Réservation cba61f5f-b177-4e4a-962e-bb47b69f0094 confirmée
---- lignes de log contenant preuve-1798368178 dans hotel.log
-2026-12-27T11:43:10.447+01:00  INFO [preuve-1798368178] 35093 --- [hotel-service] [io-18082-exec-6] t.m.hotel.service.ReservationService     : Réservation 592916e1-0add-4b78-afc9-e4fbff483d78 créée (chambre 1, du 2027-01-26 au
-2026-12-27T11:43:10.613+01:00  INFO [preuve-1798368178] 35093 --- [hotel-service] [io-18082-exec-7] t.m.hotel.service.ReservationService     : Réservation 592916e1-0add-4b78-afc9-e4fbff483d78 confirmée
---- lignes de log contenant preuve-1798368178 dans paiement.log
-2026-12-27T11:43:10.513+01:00  INFO [preuve-1798368178] 35339 --- [paiement-service] [nio-8083-exec-1] t.m.paiement.service.TransactionService  : DEBIT de 450.500 réussi sur le compte ***178
-
-==============================================================
-(j bis) Limitation des tentatives : 6 mauvais secrets => 429, puis attente de la fenêtre
-==============================================================
-$ curl -X POST http://localhost:8080/auth/token -H Content-Type:\ application/json -d \{\"clientId\":\"intrus-1798368178\"\,\"clientSecret\":\"faux\"\} 
-HTTP 401 (0.15 s)
-  < X-Correlation-ID: 566f94d3-9892-4fc1-aabd-95045ede1502
-  < Content-Type: application/problem+json
-{"detail":"Identifiants invalides","instance":"/auth/token","status":401,"title":"Unauthorized"}
-
-$ curl -X POST http://localhost:8080/auth/token -H Content-Type:\ application/json -d \{\"clientId\":\"intrus-1798368178\"\,\"clientSecret\":\"faux\"\} 
-HTTP 401 (0.16 s)
-  < X-Correlation-ID: d77b9ddc-d5f5-45b9-b522-6283fced9350
-  < Content-Type: application/problem+json
-{"detail":"Identifiants invalides","instance":"/auth/token","status":401,"title":"Unauthorized"}
-
-$ curl -X POST http://localhost:8080/auth/token -H Content-Type:\ application/json -d \{\"clientId\":\"intrus-1798368178\"\,\"clientSecret\":\"faux\"\} 
-HTTP 401 (0.15 s)
-  < X-Correlation-ID: 0c788ac9-fd33-406f-8622-8ab9a1145cb7
-  < Content-Type: application/problem+json
-{"detail":"Identifiants invalides","instance":"/auth/token","status":401,"title":"Unauthorized"}
-
-$ curl -X POST http://localhost:8080/auth/token -H Content-Type:\ application/json -d \{\"clientId\":\"intrus-1798368178\"\,\"clientSecret\":\"faux\"\} 
-HTTP 401 (0.14 s)
-  < X-Correlation-ID: 264401d4-ef4c-435a-bdf8-a3e27bab9175
-  < Content-Type: application/problem+json
-{"detail":"Identifiants invalides","instance":"/auth/token","status":401,"title":"Unauthorized"}
-
-$ curl -X POST http://localhost:8080/auth/token -H Content-Type:\ application/json -d \{\"clientId\":\"intrus-1798368178\"\,\"clientSecret\":\"faux\"\} 
-HTTP 401 (0.14 s)
-  < X-Correlation-ID: 203ec159-1bb5-40c1-9bc6-3d78924d2c0e
-  < Content-Type: application/problem+json
-{"detail":"Identifiants invalides","instance":"/auth/token","status":401,"title":"Unauthorized"}
-
-$ curl -X POST http://localhost:8080/auth/token -H Content-Type:\ application/json -d \{\"clientId\":\"intrus-1798368178\"\,\"clientSecret\":\"faux\"\} 
-HTTP 429 (0.02 s)
-  < X-Correlation-ID: d5a0cfa1-7440-4523-9ccd-f846174ddc9b
-  < Retry-After: 59
-  < Content-Type: application/problem+json
-{"detail":"Trop de tentatives de connexion, réessayer plus tard","instance":"/auth/token","status":429,"title":"Too Many Requests"}
-
-Attente de 62 s pour que la fenêtre de limitation se vide...
-$ curl -X POST http://localhost:8080/auth/token -H Content-Type:\ application/json -d \{\"clientId\":\"client-demo\"\,\"clientSecret\":\"Demo-Client-1\"\} 
-HTTP 200 (0.14 s)
-  < X-Correlation-ID: ae4a8338-5ac6-4c32-a52b-389614194924
-  < Cache-Control: no-store
-  < Content-Type: application/json
-{"token_type":"Bearer","expires_in":900,"access_token":"<JETON-MASQUE>"}
-
-
-Fin des scénarios principal (2026-12-27T11:44:15+01:00)
-Scénarios panne lancés le 2026-12-27T11:44:24+01:00 (mode de démarrage : mariadb robuste, MariaDB ou H2 selon le profil)
-
-==============================================================
-PRÉPARATION des données (date 2026-12-27T11:44:24+01:00, profil/hôtel : mariadb robuste, séries 1798368264)
-==============================================================
-$ curl -X POST http://localhost:18081/vols -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"numeroVol\":\"TU264\"\,\"depart\":\"Tunis\"\,\"arrivee\":\"Paris\"\,\"dateDepart\":\"2027-01-26T08:30:00.000Z\"\,\"nombreTotal\":3\,\"prix\":250.5\} 
-HTTP 201 (0.02 s)
-  < X-Correlation-ID: c4dc7b4c-66eb-4869-81d7-1676772affe4
-  < Location: /vols/3
-  < Content-Type: application/json
-{"arrivee":"Paris","dateDepart":"2027-01-26T08:30:00.000Z","depart":"Tunis","id":3,"nombreDispo":3,"nombreTotal":3,"numeroVol":"TU264","prix":250.500}
-
-$ curl -X POST http://localhost:18081/vols -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"numeroVol\":\"TU964\"\,\"depart\":\"Tunis\"\,\"arrivee\":\"Rome\"\,\"dateDepart\":\"2027-01-26T10:00:00.000Z\"\,\"nombreTotal\":1\,\"prix\":100\} 
-HTTP 201 (0.03 s)
-  < X-Correlation-ID: b221e262-244c-46e0-9f77-05c9502d31f6
-  < Location: /vols/4
-  < Content-Type: application/json
-{"arrivee":"Rome","dateDepart":"2027-01-26T10:00:00.000Z","depart":"Tunis","id":4,"nombreDispo":1,"nombreTotal":1,"numeroVol":"TU964","prix":100.000}
-
-$ curl -X POST http://localhost:18082/chambres -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"type\":\"Double\"\,\"capacite\":2\,\"nombreTotal\":2\,\"prix\":100\} 
-HTTP 201 (0.02 s)
-  < X-Correlation-ID: 27a3062e-ae13-45c6-853d-3474c6d43959
-  < Location: /chambres/2
-  < Content-Type: application/json
-{"capacite":2,"id":2,"nombreTotal":2,"prix":100.000,"type":"Double"}
-
-$ curl -X POST http://localhost:8083/comptes -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"numero\":\"RICHE-1798368264\"\,\"solde\":10000\} 
-HTTP 201 (0.03 s)
-  < X-Correlation-ID: f5af1b36-dd0d-4796-905c-eca341398c05
-  < Location: /comptes/RICHE-1798368264
-  < Content-Type: application/json
-{"numero":"RICHE-1798368264","solde":10000.000}
-
-$ curl -X POST http://localhost:8083/comptes -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"numero\":\"PAUVRE-1798368264\"\,\"solde\":10\} 
-HTTP 201 (0.03 s)
-  < X-Correlation-ID: 713820ff-f1f0-4f5f-895e-1267884ca114
-  < Location: /comptes/PAUVRE-1798368264
-  < Content-Type: application/json
-{"numero":"PAUVRE-1798368264","solde":10.000}
-
-Vol 1 = 3 (3 places), Vol 2 = 4 (1 place), chambre = 2 (2 chambres), comptes RICHE-1798368264 et PAUVRE-1798368264
-
-==============================================================
-(g) Hôtel arrêté : séjour en échec SERVICE_INDISPONIBLE, vol annulé, puis disjoncteur OPEN
-==============================================================
-$ curl -X GET http://localhost:8080/sante '' 
-HTTP 200 (0.04 s)
-  < X-Correlation-ID: 6fa38596-8fa7-4f54-bc1e-54c35ab7f6e0
-  < Content-Type: application/json
-{"vol":{"joignable":true,"disjoncteur":"CLOSED"},"hotel":{"joignable":true,"disjoncteur":"CLOSED"},"paiement":{"joignable":true,"disjoncteur":"CLOSED"}}
-
-Arrêt de l'hôtel (pid 35093, lancé par demarrer-tout.sh)
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ panne-hotel-1798368264-1 -d \{\"volId\":3\,\"nombrePlaces\":1\,\"chambreId\":2\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"RICHE-1798368264\"\} 
-HTTP 503 (1.66 s)
-  < X-Correlation-ID: 9fd264a7-6f0b-4321-9b8f-0f5016c2289e
-  < Retry-After: 5
-  < Content-Type: application/problem+json
-{"detail":"Service injoignable ou trop lent : I/O error on POST request for \"http://localhost:18082/reservations\": null","instance":"/sejours","status":503,"title":"Séjour en échec : SERVICE_INDISPONIBLE","cause":"SERVICE_INDISPONIBLE","sejourId":"c11b40ba-9650-46bb-bd98-880929a6ec86"}
-
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ panne-hotel-1798368264-2 -d \{\"volId\":3\,\"nombrePlaces\":1\,\"chambreId\":2\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"RICHE-1798368264\"\} 
-HTTP 503 (0.16 s)
-  < X-Correlation-ID: 089b6a5e-9111-4be1-aed5-46f81d6617d9
-  < Retry-After: 5
-  < Content-Type: application/problem+json
-{"detail":"Disjoncteur ouvert pour le service hotel","instance":"/sejours","status":503,"title":"Séjour en échec : SERVICE_INDISPONIBLE","cause":"SERVICE_INDISPONIBLE","sejourId":"580163f3-b34e-4049-94e0-44ac74e05aa0"}
-
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ panne-hotel-1798368264-3 -d \{\"volId\":3\,\"nombrePlaces\":1\,\"chambreId\":2\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"RICHE-1798368264\"\} 
-HTTP 503 (0.16 s)
-  < X-Correlation-ID: 98b60f59-b3ca-45fc-bc57-47185c27d9b2
-  < Retry-After: 5
-  < Content-Type: application/problem+json
-{"detail":"Disjoncteur ouvert pour le service hotel","instance":"/sejours","status":503,"title":"Séjour en échec : SERVICE_INDISPONIBLE","cause":"SERVICE_INDISPONIBLE","sejourId":"72b36d98-da5a-4484-99ca-ed495e9ec7b8"}
-
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ panne-hotel-1798368264-4 -d \{\"volId\":3\,\"nombrePlaces\":1\,\"chambreId\":2\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"RICHE-1798368264\"\} 
-HTTP 503 (0.16 s)
-  < X-Correlation-ID: 52e26327-451f-492c-b51d-f27e007c05c3
-  < Retry-After: 5
-  < Content-Type: application/problem+json
-{"detail":"Disjoncteur ouvert pour le service hotel","instance":"/sejours","status":503,"title":"Séjour en échec : SERVICE_INDISPONIBLE","cause":"SERVICE_INDISPONIBLE","sejourId":"2f8d0cad-b1da-46d1-983b-95b05217606c"}
-
-$ curl -X GET http://localhost:8080/sante '' 
-HTTP 200 (0.03 s)
-  < X-Correlation-ID: 974f1fb1-3b27-46b2-854c-5a37923ca9b7
-  < Content-Type: application/json
-{"vol":{"joignable":true,"disjoncteur":"CLOSED"},"hotel":{"joignable":false,"disjoncteur":"OPEN"},"paiement":{"joignable":true,"disjoncteur":"CLOSED"}}
-
---- état des stocks et des soldes (après les échecs (le vol doit être restitué))
-vol 1 : dispo=3
-chambre nuits : 
-RICHE-1798368264 : 10000.0  |  PAUVRE-1798368264 : 10.0
---- extrait du log de l'orchestrateur (tentatives et disjoncteur)
-2026-12-27T11:44:27.591+01:00  INFO [98b60f59-b3ca-45fc-bc57-47185c27d9b2] 35529 --- [orchestrateur-service] [nio-8080-exec-6] t.m.o.service.OrchestrationService       : Séjour 72b36d98-da5a-4484-99ca-ed495e9ec7b8 : compensation
-2026-12-27T11:44:27.707+01:00  INFO [52e26327-451f-492c-b51d-f27e007c05c3] 35529 --- [orchestrateur-service] [nio-8080-exec-7] t.m.o.service.OrchestrationService       : Séjour 2f8d0cad-b1da-46d1-983b-95b05217606c étape VOL_VERI
-2026-12-27T11:44:27.738+01:00  INFO [52e26327-451f-492c-b51d-f27e007c05c3] 35529 --- [orchestrateur-service] [nio-8080-exec-7] t.m.o.service.OrchestrationService       : Séjour 2f8d0cad-b1da-46d1-983b-95b05217606c étape VOL_RESE
-2026-12-27T11:44:27.746+01:00  WARN [52e26327-451f-492c-b51d-f27e007c05c3] 35529 --- [orchestrateur-service] [nio-8080-exec-7] t.m.orchestrateur.client.ClientHttp      : Appel hotel /reservations refusé : disjoncteur ouvert
-2026-12-27T11:44:27.746+01:00  WARN [52e26327-451f-492c-b51d-f27e007c05c3] 35529 --- [orchestrateur-service] [nio-8080-exec-7] t.m.orchestrateur.client.ClientHttp      : Appel hotel /reservations?cle=panne-hotel-1798368264-4-hotel
-2026-12-27T11:44:27.752+01:00  WARN [52e26327-451f-492c-b51d-f27e007c05c3] 35529 --- [orchestrateur-service] [nio-8080-exec-7] t.m.o.service.OrchestrationService       : Séjour 2f8d0cad-b1da-46d1-983b-95b05217606c étape HOTEL_RE
-2026-12-27T11:44:27.790+01:00  INFO [52e26327-451f-492c-b51d-f27e007c05c3] 35529 --- [orchestrateur-service] [nio-8080-exec-7] t.m.o.service.OrchestrationService       : Séjour 2f8d0cad-b1da-46d1-983b-95b05217606c étape VOL_ANNU
-2026-12-27T11:44:27.790+01:00  INFO [52e26327-451f-492c-b51d-f27e007c05c3] 35529 --- [orchestrateur-service] [nio-8080-exec-7] t.m.o.service.OrchestrationService       : Séjour 2f8d0cad-b1da-46d1-983b-95b05217606c : compensation
-Relance de l'hôtel...
-paiement prêt
-orchestrateur prêt
-Tout est démarré (profil mariadb, hôtel robuste). Arrêt : scripts/arreter-tout.sh
-
-Fin des scénarios panne (2026-12-27T11:44:34+01:00)
-Scénarios comparaison lancés le 2026-12-27T11:45:08+01:00 (mode de démarrage : mariadb simple, MariaDB ou H2 selon le profil)
 
 ==============================================================
 (k) Hôtel A (version simple) : le rejeu de la même clé crée une SECONDE réservation (profil/hôtel : mariadb simple)
@@ -554,36 +177,3 @@ $ curl -X GET http://localhost:18082/chambres/1 -H X-API-Key:\ <CLE_API>
 HTTP 200 (0.02 s)
   < Content-Type: application/json
 {"capacite":2,"id":1,"nombreDispo":3,"nombreTotal":5,"prix":100.000,"type":"Double"}
-
-
-==============================================================
-Même orchestrateur, avec l'Hôtel A sur le port 18082 : séjour nominal
-==============================================================
-$ curl -X POST http://localhost:18081/vols -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"numeroVol\":\"TA308\"\,\"depart\":\"Tunis\"\,\"arrivee\":\"Lyon\"\,\"dateDepart\":\"2027-01-26T08:30:00.000Z\"\,\"nombreTotal\":3\,\"prix\":250.5\} 
-HTTP 201 (0.11 s)
-  < X-Correlation-ID: b1e4cde7-328d-4ece-8a9d-88ffc7ecf7d9
-  < Location: /vols/5
-  < Content-Type: application/json
-{"arrivee":"Lyon","dateDepart":"2027-01-26T08:30:00.000Z","depart":"Tunis","id":5,"nombreDispo":3,"nombreTotal":3,"numeroVol":"TA308","prix":250.500}
-
-$ curl -X POST http://localhost:8083/comptes -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"numero\":\"RICHEA-1798368308\"\,\"solde\":10000\} 
-HTTP 201 (0.12 s)
-  < X-Correlation-ID: d3f63a2b-6a9c-4dbb-947f-5232b727f296
-  < Location: /comptes/RICHEA-1798368308
-  < Content-Type: application/json
-{"numero":"RICHEA-1798368308","solde":10000.000}
-
-$ curl -X POST http://localhost:8080/sejours -H Authorization:\ Bearer\ <JETON-MASQUE> -H Content-Type:\ application/json -H Idempotency-Key:\ hotel-A-1798368308 -d \{\"volId\":5\,\"nombrePlaces\":1\,\"chambreId\":1\,\"nombreChambres\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\,\"compteNumero\":\"RICHEA-1798368308\"\} 
-HTTP 201 (0.86 s)
-  < X-Correlation-ID: caf48460-1f43-49a4-acc2-106e439f8181
-  < Location: /sejours/16df25ef-24f0-4050-8a25-7f0d7bb929b8
-  < Content-Type: application/json
-{"cause":null,"chambreId":1,"cleIdempotence":"hotel-A-1798368308","clientId":"client-demo","compteNumero":"RICHEA-1798368308","creeA":"2026-12-27T10:45:10.058Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","id":"16df25ef-24f0-4050-8a25-7f0d7bb929b8","majA":"2026-12-27T10:45:10.674Z","montantTotal":450.500,"nombreChambres":1,"nombrePlaces":1,"resaHotelId":"f7a386b3-2062-4f1e-9bca-745c2365b89c","resaVolId":"675cbbd7-0e85-4d03-bcef-d69a042fdfdb","statut":"CONFIRME","tentativesReprise":0,"transactionId":"b68ff24f-82e4-4d65-83e5-9ffc81f94658","volId":5}
-
-$ curl -X GET http://localhost:18082/chambres/1 -H X-API-Key:\ <CLE_API> 
-HTTP 200 (0.02 s)
-  < Content-Type: application/json
-{"capacite":2,"id":1,"nombreDispo":2,"nombreTotal":5,"prix":100.000,"type":"Double"}
-
-
-Fin des scénarios comparaison (2026-12-27T11:45:10+01:00)

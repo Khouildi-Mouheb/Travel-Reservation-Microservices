@@ -1,0 +1,198 @@
+Orchestrateur sur la pile Docker Compose réelle (PostgreSQL 17, MariaDB 10.4, Hôtel B), le 2026-12-27
+
+=== Séjour nominal ===
+POST /sejours -> 201 CONFIRME montantTotal 450.5
+VOL_VERIFIER      OK    200  43 ms
+VOL_RESERVER      OK    201  159 ms
+HOTEL_RESERVER    OK    201  221 ms
+PAIEMENT_DEBITER  OK    201  170 ms
+VOL_CONFIRMER     OK    200  23 ms
+HOTEL_CONFIRMER   OK    200  42 ms
+
+=== Sécurité ===
+sans jeton -> 401
+jeton falsifié -> 401
+séjour d'un autre client -> 403
+administrateur qui lit -> 200
+administrateur qui réserve -> 403
+
+=== Swagger UI et contrat ===
+/swagger-ui/index.html -> 200
+/openapi.yaml -> 200
+
+=== Corrélation : lignes des journaux contenant l'identifiant envoyé ===
+orchestrateur : 2
+vol : 2
+hotel : 2
+paiement : 1
+
+=== Paiement figé (docker compose pause) : délai de lecture de 3 s ===
+POST /sejours -> 202 A_VERIFIER en 9.7 s
+PAIEMENT_DEBITER : INDISPONIBLE 3 tentatives 9604 ms
+
+=== Tables PostgreSQL ===
+                                                       version                                                        
+----------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+               List of relations
+ Schema |     Name     | Type  |     Owner     
+--------+--------------+-------+---------------
+ public | etape_sejour | table | orchestrateur
+ public | sejour       | table | orchestrateur
+(2 rows)
+
+   statut   | cause | duree_ms 
+------------+-------+----------
+ CONFIRME   |       |      815
+ A_VERIFIER |       |         
+(2 rows)
+
+=== Collection Postman (newman 6) ===
+|                requests |                 29 |                 0 |
+|              assertions |                 39 |                 0 |
+
+=== Pannes réelles : (places restantes, solde) entre parenthèses. Reprise accélérée pour l'essai (toutes les 3 s) ===
+OK    sejour confirme (201, 'CONFIRME', (4, 549.5))
+OK    paiement arrete : A_VERIFIER (202, 'A_VERIFIER')
+OK    reprise : CONFIRME, un seul debit (3, 99.0)
+OK    solde insuffisant : tout est rendu (409, 'SOLDE_INSUFFISANT', (3, 99.0))
+OK    annulation : rembourse (200, 'ANNULE', (4, 549.5))
+OK    hotel arrete : 503 et vol rendu (503, 'SERVICE_INDISPONIBLE', (4, 549.5))
+OK    disjoncteur ouvert (503, 'Service injoignable ou trop lent')
+OK    donnees conservees apres redemarrage 
+
+=== GET /metriques à la fin ===
+{
+ "sejours": [
+  {
+   "statut": "ANNULE",
+   "cause": "ANNULATION_CLIENT",
+   "nombre": 2,
+   "dureeMoyenneMs": 17585
+  },
+  {
+   "statut": "CONFIRME",
+   "cause": null,
+   "nombre": 1,
+   "dureeMoyenneMs": 327
+  },
+  {
+   "statut": "ECHEC",
+   "cause": "DATES_INCOHERENTES",
+   "nombre": 1,
+   "dureeMoyenneMs": 59
+  },
+  {
+   "statut": "ECHEC",
+   "cause": "SERVICE_INDISPONIBLE",
+   "nombre": 2,
+   "dureeMoyenneMs": 3005
+  },
+  {
+   "statut": "ECHEC",
+   "cause": "SOLDE_INSUFFISANT",
+   "nombre": 1,
+   "dureeMoyenneMs": 268
+  },
+  {
+   "statut": "ECHEC",
+   "cause": "VOL_COMPLET",
+   "nombre": 1,
+   "dureeMoyenneMs": 101
+  }
+ ],
+ "etapes": [
+  {
+   "etape": "HOTEL_ANNULER",
+   "appels": 3,
+   "succes": 3,
+   "refus": 0,
+   "pannes": 0,
+   "tentatives": 3,
+   "dureeMoyenneMs": 19,
+   "dureeMaxMs": 23
+  },
+  {
+   "etape": "HOTEL_CONFIRMER",
+   "appels": 3,
+   "succes": 3,
+   "refus": 0,
+   "pannes": 0,
+   "tentatives": 3,
+   "dureeMoyenneMs": 29,
+   "dureeMaxMs": 46
+  },
+  {
+   "etape": "HOTEL_RESERVER",
+   "appels": 6,
+   "succes": 4,
+   "refus": 0,
+   "pannes": 2,
+   "tentatives": 9,
+   "dureeMoyenneMs": 1004,
+   "dureeMaxMs": 3606
+  },
+  {
+   "etape": "PAIEMENT_ANNULER",
+   "appels": 2,
+   "succes": 2,
+   "refus": 0,
+   "pannes": 0,
+   "tentatives": 2,
+   "dureeMoyenneMs": 57,
+   "dureeMaxMs": 58
+  },
+  {
+   "etape": "PAIEMENT_DEBITER",
+   "appels": 9,
+   "succes": 3,
+   "refus": 1,
+   "pannes": 5,
+   "tentatives": 9,
+   "dureeMoyenneMs": 508,
+   "dureeMaxMs": 3608
+  },
+  {
+   "etape": "VOL_ANNULER",
+   "appels": 5,
+   "succes": 5,
+   "refus": 0,
+   "pannes": 0,
+   "tentatives": 5,
+   "dureeMoyenneMs": 23,
+   "dureeMaxMs": 26
+  },
+  {
+   "etape": "VOL_CONFIRMER",
+   "appels": 3,
+   "succes": 3,
+   "refus": 0,
+   "pannes": 0,
+   "tentatives": 3,
+   "dureeMoyenneMs": 22,
+   "dureeMaxMs": 31
+  },
+  {
+   "etape": "VOL_RESERVER",
+   "appels": 7,
+   "succes": 6,
+   "refus": 1,
+   "pannes": 0,
+   "tentatives": 7,
+   "dureeMoyenneMs": 43,
+   "dureeMaxMs": 136
+  },
+  {
+   "etape": "VOL_VERIFIER",
+   "appels": 8,
+   "succes": 8,
+   "refus": 0,
+   "pannes": 0,
+   "tentatives": 8,
+   "dureeMoyenneMs": 12,
+   "dureeMaxMs": 44
+  }
+ ]
+}

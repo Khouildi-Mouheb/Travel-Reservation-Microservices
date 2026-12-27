@@ -1,5 +1,5 @@
 Collections Postman exécutées avec newman 6.2.3 contre les services réels sur MariaDB 10.4 (profil mariadb)
-Services : vol 18081, hôtel 18082, paiement 8083, orchestrateur 8080 (8081 et 8082 sont occupés par d'autres programmes de la machine)
+Services : vol 18081, hôtel 18082, paiement 8083 (8081 et 8082 sont occupés par d'autres programmes de la machine)
 
 === Hôtel A (version simple) (2026-12-27, service lancé avec --hotel simple)
 Première exécution : 1 attente fausse dans la collection (PUT d'un total à 1 avec une réservation active, légitime) ; collection corrigée puis relancée :
@@ -17,7 +17,5 @@ Première exécution : 1 attente fausse dans la collection (PUT d'un total à 1 
 |                         |          executed |           failed |
 |                requests |                25 |                0 |
 |              assertions |                34 |                0 |
-=== Orchestrateur (avec Hôtel B) (2026-12-27T11:47:21+01:00)
-|                         |          executed |            failed |
-|                requests |                27 |                 0 |
-|              assertions |                36 |                 0 |
+
+Orchestrateur : voir orchestrateur.txt

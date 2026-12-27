@@ -13,10 +13,10 @@ Le cours illustre avec Quarkus ; le projet est en Spring Boot (notre choix).
 | Bean Validation sur un DTO | **Validation manuelle** dans le service, corps lus en `Map<String, Object>` : limite assumée, le cours recommande des DTO validés |
 | `ExceptionMapper` et problem+json | `ResponseStatusException` et `GestionErreurs` (RFC 9457, `instance` ajouté) |
 | SmallRye OpenAPI et Swagger UI | `openapi.yaml` écrit à la main (contract-first), affiché par **springdoc** (Swagger UI) |
-| REST Client typé | `RestClient` encapsulé dans `ClientHttp` (orchestrateur) |
-| OIDC / Keycloak, Access Token JWT | JWT HS256 émis et vérifié par l'orchestrateur (nimbus-jose-jwt) : limite par rapport à un vrai fournisseur OIDC |
-| SmallRye Fault Tolerance (`@Retry`, `@CircuitBreaker`, `@Bulkhead`) | classes écrites à la main : `ClientHttp` (retry), `Disjoncteur`, `Cloisonnement` |
-| `@QuarkusTest`, REST Assured, WireMock | `@SpringBootTest`, `MockMvc`, `MockRestServiceServer`, H2 |
+| REST Client typé | `RestClient` encapsulé dans `ServiceClient` (orchestrateur) |
+| OIDC / Keycloak, Access Token JWT | JWT HS256 émis et vérifié par l'orchestrateur (Spring Security) : limite par rapport à un vrai fournisseur OIDC |
+| SmallRye Fault Tolerance (`@Retry`, `@CircuitBreaker`, `@Bulkhead`) | classes écrites à la main : `ServiceClient` (délais, retry) et `Disjoncteur` |
+| `@QuarkusTest`, REST Assured, WireMock | `@SpringBootTest`, `MockMvc`, faux serveur HTTP, H2 |
 
 ## 2. Bonnes pratiques appliquées
 
@@ -57,7 +57,6 @@ Les trois services partagent le même modèle. La colonne « Vol / Hôtel B / Pa
 | **409** | Conflit avec l'**état** : plus de stock, nuit complète, solde insuffisant, transition interdite, suppression bloquée | `Plus assez de places disponibles` |
 | **415** | `Content-Type` non supporté | corps `text/plain` |
 | **422** | Demande bien formée mais **contenu incohérent** : même clé d'idempotence, demande différente | même clé, `"nombre":2` au lieu de 1 |
-| **429** | Trop de tentatives de connexion (orchestrateur) ; avec `Retry-After` | 6e mauvais secret |
 | **503** | Service indisponible ; avec `Retry-After` | hôtel arrêté ; panne simulée |
 
 Les distinctions à retenir :
@@ -98,7 +97,7 @@ Conséquence : une nouvelle tentative de l'orchestrateur après un timeout est *
 
 | Écart | Explication |
 | --- | --- |
-| Pas de DTO ni de Bean Validation | simplicité ; la validation est faite à la main et testée |
+| Pas de DTO ni de Bean Validation dans Vol, Hôtel et Paiement | simplicité ; la validation est faite à la main et testée |
 | Pas d'`ETag` / `If-Match` (412) | la concurrence est gérée par `UPDATE` conditionnels et verrous, pas par versions de ressource |
 | Pas de versionnement d'URI | un seul contrat, version `1.0.0` dans l'OpenAPI |
 | Pagination par page et taille, pas par curseur | suffisant pour les volumes du projet |
@@ -106,7 +105,7 @@ Conséquence : une nouvelle tentative de l'orchestrateur après un timeout est *
 
 ## 6. Sécurité
 
-Mécanismes de sécurité du projet (chapitre 5 du cours). Les valeurs données sont des valeurs de **démonstration** ; aucun secret réel n'est dans le dépôt. Preuves : [securite.txt](preuves/securite.txt) et [scenarios.txt](preuves/scenarios.txt) (scénarios (h), (j), (j bis)) ; 11 tests dans `SecuriteTest`.
+Mécanismes de sécurité du projet (chapitre 5 du cours). Les valeurs données sont des valeurs de **démonstration** ; aucun secret réel n'est dans le dépôt. Preuves : tests `securite` et `connexion` de `SejourTest`, et [orchestrateur.txt](preuves/orchestrateur.txt).
 
 ### 6.1 Authentification et autorisation
 
@@ -125,7 +124,7 @@ sequenceDiagram
     C->>O: POST /auth/token
     O-->>C: 200 access_token (JWT, 15 min)
     C->>O: POST /sejours (Bearer)
-    O->>O: vérifier signature, iss, aud, exp, rôle
+    O->>O: vérifier signature, iss, exp, rôle
     O->>S: appels avec X-API-Key
     S-->>O: réponses
     O-->>C: 201, 409 ou 503
@@ -136,17 +135,16 @@ sequenceDiagram
 | Mécanisme | Où | Détail |
 | --- | --- | --- |
 | Clé d'API `X-API-Key` | Vol, Hôtel, Paiement | comparée en temps constant ; 401 + `WWW-Authenticate: ApiKey` ; les pages de documentation en sont exemptées |
-| JWT HS256 | orchestrateur, `/sejours` | `JwtFilter`, `JetonService` (nimbus-jose-jwt) ; 401 + `WWW-Authenticate: Bearer error="invalid_token"` |
-| Rôles `CLIENT` / `ADMIN` | `SejourService` | voir matrice § 6.5 |
-| Contrôle de propriétaire | `SejourService.verifierProprietaire` | 403 si le séjour appartient à un autre client |
-| Mots de passe en BCrypt | `AuthentificationService` | les propriétés ne contiennent que des empreintes |
+| JWT HS256 | orchestrateur, `/sejours` | `SecurityConfig` et `Jetons` (Spring Security) ; 401 + `WWW-Authenticate: Bearer error="invalid_token"` |
+| Rôles `CLIENT` / `ADMIN` | `SecurityConfig` | voir matrice § 6.5 |
+| Contrôle de propriétaire | `SejourController.lire` | 403 si le séjour appartient à un autre client |
+| Mots de passe en BCrypt | `Jetons` | les propriétés ne contiennent que des empreintes |
 | Identifiants inconnus ou faux | `/auth/token` | **même** message et même 401 (« Identifiants invalides ») ; une empreinte factice est calculée pour un client inconnu afin d'égaliser le temps |
-| Limitation des tentatives | `LimiteurTentatives` | 5 échecs en 60 s par identifiant et par adresse IP, puis 429 + `Retry-After` |
-| Jeton non mis en cache | `/auth/token` | `Cache-Control: no-store`, `Pragma: no-cache` |
-| Validation des entrées | `Saisie` | sujet du jeton limité à `[A-Za-z0-9._-]{1,50}`, clé d'idempotence à 90 caractères |
+| Jeton non mis en cache | `/auth/token` | `Cache-Control: no-store` |
+| Validation des entrées | `Saisie` (services), `DemandeSejour` (orchestrateur) | types, bornes et formats ; clé d'idempotence de 90 caractères au plus |
 | Erreurs sans fuite | `GestionErreurs` | pas de trace ni de détail interne |
-| Pas de secret dans les journaux | tous | jetons jamais écrits (test `leJetonNApparaitJamaisDansLesLogs`) ; numéros de compte masqués côté Paiement |
-| Clé de service sortante | orchestrateur | `security.service-api-key` |
+| Pas de secret dans les journaux | tous | jetons jamais écrits ; numéros de compte masqués côté Paiement |
+| Clé de service sortante | orchestrateur | `services.api-key` |
 
 ### 6.4 Contenu d'un jeton
 
@@ -156,10 +154,8 @@ Exemple de **démonstration** (valeurs inventées, signature absente) :
 {
   "iss": "tour-operator-orchestrateur",
   "sub": "client-demo",
-  "aud": "tour-operator-api",
   "iat": 1798368000,
   "exp": 1798368900,
-  "jti": "0b6f1c1e-1111-2222-3333-444455556666",
   "roles": ["CLIENT"]
 }
 ```
@@ -168,35 +164,34 @@ Exemple de **démonstration** (valeurs inventées, signature absente) :
 | --- | --- |
 | `iss` | émetteur : doit être exactement `tour-operator-orchestrateur` |
 | `sub` | identifiant du client ; sert au contrôle de propriétaire |
-| `aud` | destinataire : doit être exactement `tour-operator-api` |
 | `iat` | date d'émission |
 | `exp` | expiration (15 min = 900 s) |
-| `jti` | identifiant unique du jeton |
 | `roles` | rôles connus uniquement (`CLIENT`, `ADMIN`) |
 
-Contrôles faits à chaque requête sur `/sejours` : algorithme exactement HS256 (un jeton sans signature ou avec un autre algorithme est refusé), signature, `iss`, `aud`, `exp` (30 s de tolérance d'horloge), forme de `sub`, rôles connus. Un échec renvoie 401.
+Contrôles faits à chaque requête sur `/sejours` : algorithme exactement HS256 (un jeton sans signature ou avec un autre algorithme est refusé), signature, `iss`, `exp` (60 s de tolérance d'horloge). Un échec renvoie 401 ; un rôle insuffisant, 403.
 
 ### 6.5 Matrice d'autorisation
 
 | Route | Sans jeton | CLIENT | ADMIN |
 | --- | --- | --- | --- |
-| `POST /auth/token` | public (limité à 5 échecs / 60 s) | | |
+| `POST /auth/token` | public | | |
 | `GET /sante` | public | | |
+| `GET /metriques` | 401 | **403** | 200 |
 | `POST /sejours` | 401 | 201 / 200 / 202 / 409 / 503 | **403** (un administrateur ne crée pas de séjour) |
-| `GET /sejours` | 401 | ses séjours seulement | tous ; filtre `clientId` possible |
+| `GET /sejours` | 401 | ses séjours seulement | tous |
 | `GET /sejours/{id}` et `/journal` | 401 | 200 si c'est le sien, sinon **403** | 200 |
 | `POST /sejours/{id}/annulations` | 401 | le sien, sinon **403** | autorisé |
 
-Exemples réels ([securite.txt](preuves/securite.txt)) : sans jeton, 401 avec `WWW-Authenticate: Bearer` ; jeton de `client-autre` sur le séjour de `client-demo`, 403.
+Exemples : sans jeton, 401 avec `WWW-Authenticate: Bearer` ; jeton de `client-autre` sur le séjour de `client-demo`, 403.
 
 ### 6.6 Menaces et parades (vocabulaire OWASP API)
 
 | Menace | Parade dans le projet |
 | --- | --- |
 | Accès à l'objet d'un autre (BOLA) | contrôle de propriétaire : 403 |
-| Jeton falsifié, `alg=none` | algorithme et signature vérifiés ; test dans `SecuriteTest` |
+| Jeton falsifié, `alg=none` | algorithme et signature vérifiés ; test `securite` |
 | Jeton volé | durée courte (15 min) ; **pas de HTTPS ni de révocation** (limite) |
-| Force brute sur `/auth/token` | limiteur (429), message identique, BCrypt |
+| Force brute sur `/auth/token` | message identique, BCrypt ; **pas de limitation des tentatives** (limite) |
 | Énumération des comptes | même réponse pour client inconnu et mauvais secret |
 | Injection, entrées invalides | validation avant traitement, requêtes paramétrées (JPA) |
 | Fuite d'information | erreurs neutres, aucun secret dans les journaux |
@@ -220,11 +215,12 @@ Puis : `-H "Authorization: Bearer <access_token>"`. Ne collez jamais un jeton da
 
 ### 6.8 Limites et passage en production
 
-- Le secret JWT par défaut (`dev-secret-jwt-change-me-0123456789`) et la clé d'API par défaut (`dev-key-change-me`) sont **faits pour la démonstration** : l'orchestrateur affiche un avertissement au démarrage ; à remplacer par des secrets propres.
+- Le secret JWT par défaut (`dev-secret-jwt-change-me-0123456789`) et la clé d'API par défaut (`dev-key-change-me`) sont **faits pour la démonstration** ; à remplacer par des secrets propres.
 - Comptes déclarés dans les propriétés : en production, un annuaire ou un fournisseur d'identité.
 - Pas de HTTPS : à placer derrière un proxy TLS.
 - Pas de révocation de jeton ni de jeton de rafraîchissement.
-- Limiteur en mémoire : non partagé entre plusieurs instances.
+- Pas de limitation des tentatives de connexion : à confier à une passerelle ou au fournisseur d'identité.
+- Le propriétaire d'un compte de paiement n'est pas vérifié : un client peut indiquer le compte d'un autre.
 - La clé d'API est la même pour les 3 services (pas de clé par service).
 - Chemin vers la production : OIDC avec Keycloak, **Authorization Code + PKCE** pour les utilisateurs, **Client Credentials** pour le service à service, jetons **RS256** vérifiés par la clé publique (JWKS).
 

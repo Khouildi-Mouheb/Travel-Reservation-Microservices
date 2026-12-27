@@ -19,7 +19,7 @@
 
 ## Résumé
 
-Application de réservation de séjours (vol, hôtel, paiement) faite de quatre microservices REST (Spring Boot 4, Java 21, MariaDB 10.4) et d'un orchestrateur qui coordonne les trois autres avec compensation en cas d'échec. Une deuxième version, plus simple, du service Hôtel permet de comparer deux niveaux de robustesse avec le même orchestrateur.
+Application de réservation de séjours (vol, hôtel, paiement) faite de quatre microservices REST (Spring Boot 4, Java 21) : trois services métier sur MariaDB 10.4 et un orchestrateur sur PostgreSQL 17 qui les coordonne avec compensation en cas d'échec. Une deuxième version, plus simple, du service Hôtel permet de comparer deux niveaux de robustesse avec le même orchestrateur.
 
 ## Documents
 

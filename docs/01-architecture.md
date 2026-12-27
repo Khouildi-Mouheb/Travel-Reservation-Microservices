@@ -23,16 +23,18 @@ Le texte écrit du sujet décrit un tour operator avec deux fournisseurs simulé
 | 3 | **Une base par service** | Gestion décentralisée des données : un service n'accède jamais à la base d'un autre | Pas de transaction distribuée : d'où la compensation et la cohérence à terme |
 | 4 | URI = **noms de ressources** (`/vols`, `/chambres`, `/reservations`, `/comptes`, `/transactions`, `/sejours`). Les actions sont des sous-ressources : `.../confirmations`, `.../annulations`, `.../debits` | Pas de verbe dans l'URI ; une annulation garde une trace consultable (la réservation passe à `ANNULEE`) | Les routes sont un peu plus longues |
 | 5 | **Réservation en deux temps avec expiration** : `EN_ATTENTE` (valable 600 s) puis `CONFIRMEE` | Le stock est retenu pendant que le paiement se fait ; si rien n'est confirmé, la réservation **expire seule** (auto-guérison) | Un état intermédiaire est visible par les autres clients |
-| 6 | **Idempotence de bout en bout** : l'orchestrateur reçoit une `Idempotency-Key` et en dérive une clé par appel (`<clé>-vol`, `-hotel`, `-paiement`) | On peut réessayer sans risque de double réservation ni de double débit | Le serveur doit stocker la clé et une empreinte de la demande |
+| 6 | **Idempotence de bout en bout** : l'orchestrateur reçoit une `Idempotency-Key` (propre à chaque client) et envoie une clé par appel, dérivée de l'identifiant du séjour (`<id>-vol`, `-hotel`, `-paiement`) | On peut réessayer sans risque de double réservation ni de double débit | Le serveur doit stocker la clé et une empreinte de la demande |
 | 7 | **Atomicité sans verrou long** : un seul `UPDATE` conditionnel (`WHERE nombre_dispo >= :n`, `WHERE solde >= :m`) | Pas de survente ni de solde négatif, même en cas de demandes simultanées | Le code est moins « objet » (requêtes écrites à la main) |
 | 8 | **Hôtel : une « chambre » est un type de chambre** (colonne `nombre_total`). Version B : disponibilité **nuit par nuit** avec verrou de ligne. Version A : simple compteur. Même contrat pour A et B | Permet de comparer deux niveaux de robustesse avec le même orchestrateur | Un vrai hôtel gérerait des chambres numérotées (non fait) |
 | 9 | **Paiement avec journal** `transaction_paiement` (DEBIT, CREDIT, AJUSTEMENT ; REUSSIE, REFUSEE, ANNULEE). Un débit refusé est **enregistré** | Le rejeu d'un débit refusé renvoie la même réponse 409 ; l'annulation est l'opération inverse | Le solde de création d'un compte n'est pas journalisé |
-| 10 | **Sécurité en deux niveaux** : clé d'API entre services ; **JWT, rôles et limitation des tentatives** sur l'orchestrateur | Adapté au périmètre : seuls l'orchestrateur et un client de démonstration appellent les services | JWT HS256 émis par l'orchestrateur lui-même ; pas de HTTPS (voir [08-securite.md](03-bonnes-pratiques-et-codes-http.md#6-sécurité)) |
+| 10 | **Sécurité en deux niveaux** : clé d'API entre services ; **JWT et rôles** sur l'orchestrateur | Adapté au périmètre : seuls l'orchestrateur et un client de démonstration appellent les services | JWT HS256 émis par l'orchestrateur lui-même ; pas de HTTPS (voir [08-securite.md](03-bonnes-pratiques-et-codes-http.md#6-sécurité)) |
 | 11 | **Erreurs** : métier = 4xx (jamais 500), technique = 5xx / 503 avec `Retry-After`, tout en `application/problem+json` | Le client distingue « je me suis trompé » de « réessayer plus tard » | |
-| 12 | **Résilience écrite à la main** (timeouts, retry avec backoff et jitter, disjoncteur, cloisonnement) | Nous comprenons et pouvons expliquer chaque mécanisme | Moins complet qu'une bibliothèque éprouvée |
+| 12 | **Résilience écrite à la main** (timeouts, retry, disjoncteur) | Nous comprenons et pouvons expliquer chaque mécanisme | Moins complet qu'une bibliothèque éprouvée |
 | 13 | **Aucun repli qui masque un doute** : paiement inconnu = `A_VERIFIER` (202) | Jamais de faux succès | Le client doit gérer un état « à vérifier » |
-| 14 | **Pas de DTO, validation manuelle** (`Map<String, Object>`) | Simplicité pour des étudiants | Écart par rapport au cours (voir [03](03-bonnes-pratiques-et-codes-http.md)) |
+| 14 | **Pas de DTO, validation manuelle** (`Map<String, Object>`) dans Vol, Hôtel et Paiement ; l'orchestrateur utilise un DTO et Bean Validation | Simplicité pour des étudiants | Écart par rapport au cours (voir [03](03-bonnes-pratiques-et-codes-http.md)) |
 | 15 | **Prix** : vol = prix par place ; hôtel = prix par nuit et par chambre ; `montantTotal` figé à la création | Le total ne change pas si le prix change après | |
+| 16 | **PostgreSQL pour l'orchestrateur**, MariaDB pour les autres | Une base par service : chacun choisit la sienne sans gêner les autres | Deux moteurs à faire tourner (réglé par Docker Compose) |
+| 17 | **Métriques en base** : durée, tentatives et résultat de chaque appel dans `etape_sejour` | Le journal sert aussi de mesure ; un `SELECT` suffit, sans outil en plus | Pas de graphiques ni d'alertes |
 
 ## 3. Composants et appels
 
@@ -68,7 +70,7 @@ sequenceDiagram
     O-->>C: 201 CONFIRME
 ```
 
-Journal réel d'un séjour confirmé ([docs/preuves/scenarios.txt](preuves/scenarios.txt), scénario (a)) :
+Journal réel d'un séjour confirmé ([docs/preuves/orchestrateur.txt](preuves/orchestrateur.txt)) :
 
 | Étape | Résultat | Statut HTTP |
 | --- | --- | --- |
@@ -110,15 +112,12 @@ Journal réel (scénario (d)) : `VOL_VERIFIER OK 200`, `VOL_RESERVER OK 201`, `H
 stateDiagram-v2
     [*] --> EN_COURS
     EN_COURS --> CONFIRME: 6 étapes réussies
-    EN_COURS --> ECHEC: refus métier ou service indisponible, tout compensé
     EN_COURS --> A_VERIFIER: résultat du paiement inconnu
-    EN_COURS --> COMPENSATION_INCOMPLETE: une annulation a échoué
-    A_VERIFIER --> CONFIRME: reprise, transaction trouvée
-    A_VERIFIER --> ECHEC: reprise, transaction absente
-    COMPENSATION_INCOMPLETE --> ECHEC: reprise, annulations terminées
-    CONFIRME --> EN_COURS: annulation demandée (cause ANNULATION_CLIENT)
-    COMPENSATION_INCOMPLETE --> ANNULE: reprise d'une annulation client
-    EN_COURS --> ANNULE: annulation terminée
+    EN_COURS --> COMPENSATION_INCOMPLETE: annulations en cours ou inachevées
+    A_VERIFIER --> EN_COURS: reprise, même débit renvoyé avec la même clé
+    COMPENSATION_INCOMPLETE --> ECHEC: annulations terminées
+    CONFIRME --> COMPENSATION_INCOMPLETE: annulation demandée par le client
+    COMPENSATION_INCOMPLETE --> ANNULE: annulation client terminée
 ```
 
 ## 7. États d'une réservation (Vol et Hôtel B)
@@ -140,9 +139,7 @@ L'Hôtel A n'a pas l'état `EXPIREE` (aucune expiration).
 stateDiagram-v2
     [*] --> CLOSED
     CLOSED --> OPEN: 5 échecs consécutifs
-    OPEN --> HALF_OPEN: 20 s écoulées
-    HALF_OPEN --> CLOSED: l'appel d'essai réussit
-    HALF_OPEN --> OPEN: l'appel d'essai échoue
+    OPEN --> CLOSED: 20 s écoulées, un seul nouvel échec rouvre aussitôt
 ```
 
 ## 9. Disponibilité nuit par nuit (Hôtel B)
@@ -178,7 +175,7 @@ erDiagram
 | `hotel_simple_db` (A) | `reservation_hotel` | idem, `cle_idempotence` non unique, pas de `empreinte` ni `expire_a` |
 | `paiement_db` | `compte` | `numero`, `solde` (CHECK `solde >= 0`) |
 | `paiement_db` | `transaction_paiement` | `type`, `montant`, `statut`, `solde_apres`, `cle_idempotence` (UNIQUE), `empreinte` |
-| `orchestrateur_db` | `sejour` | `cle_idempotence` (UNIQUE), `empreinte`, `client_id`, `statut`, `cause`, `resa_vol_id`, `resa_hotel_id`, `transaction_id`, `montant_total`, `verrou_jusqua`, `tentatives_reprise` |
-| `orchestrateur_db` | `etape_sejour` | `sejour_id`, `etape`, `resultat`, `http_status`, `detail`, `tentatives` |
+| `orchestrateur_db` | `sejour` | `client_id` + `cle_idempotence` (UNIQUE), `version` (verrou optimiste), `statut`, `cause`, `detail`, `resa_vol_id`, `resa_hotel_id`, `transaction_id`, `montant_vol`, `montant_hotel`, `duree_ms` |
+| `orchestrateur_db` | `etape_sejour` | `sejour_id`, `etape`, `resultat`, `http_status`, `detail`, `tentatives`, `duree_ms` |
 
-Preuve que ces tables existent sur MariaDB 10.4.34 : [docs/preuves/mariadb-tables.txt](preuves/mariadb-tables.txt).
+`orchestrateur_db` est sur PostgreSQL, les autres sur MariaDB. Preuve pour les tables MariaDB (10.4.34) : [docs/preuves/mariadb-tables.txt](preuves/mariadb-tables.txt).

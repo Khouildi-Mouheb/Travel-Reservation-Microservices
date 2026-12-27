@@ -6,7 +6,7 @@ Tour Operator : réservation de séjours (vol, hôtel, paiement) en microservice
 **Dépôt git :** [https://github.com/Khouildi-Mouheb/Travel-Reservation-Microservices](https://github.com/Khouildi-Mouheb/Travel-Reservation-Microservices)
 **Modules :** Services Web (M. Mohamed Ramzi Haddad) et SOA / architecture microservices (ENIT)
 
-Un client réserve un séjour (un vol, une chambre d'hôtel pendant plusieurs nuits, et le paiement) en **un seul appel** à un orchestrateur. Si une étape échoue, l'orchestrateur **annule tout ce qui avait déjà été fait** (compensation). Les services sont en **Spring Boot 4 / Java 21** avec **MariaDB 10.4**.
+Un client réserve un séjour (un vol, une chambre d'hôtel pendant plusieurs nuits, et le paiement) en **un seul appel** à un orchestrateur. Si une étape échoue, l'orchestrateur **annule tout ce qui avait déjà été fait** (compensation). Les services sont en **Spring Boot 4 / Java 21** ; l'orchestrateur utilise **PostgreSQL 17**, les autres services **MariaDB 10.4**. Tout se lance avec **Docker Compose**.
 
 ```mermaid
 flowchart LR
@@ -24,7 +24,7 @@ flowchart LR
 
 | Service | Rôle | Port | Base | Contrat OpenAPI | Documentation |
 | --- | --- | --- | --- | --- | --- |
-| `orchestrateur-service` | Réserve, consulte, annule un séjour (saga et compensation), authentifie les clients (JWT) | 8080 | `orchestrateur_db` | [openapi.yaml](orchestrateur-service/src/main/resources/static/openapi.yaml) | [API](docs/02-api/orchestrateur-service.md) |
+| `orchestrateur-service` | Réserve, consulte, annule un séjour (saga et compensation), authentifie les clients (JWT), enregistre des métriques | 8080 | `orchestrateur_db` (PostgreSQL) | [openapi.yaml](orchestrateur-service/src/main/resources/static/openapi.yaml) | [API](docs/02-api/orchestrateur-service.md) |
 | `vol-service` | Vols et réservations de places | 8081 | `vol_db` | [openapi.yaml](vol-service/src/main/resources/static/openapi.yaml) | [API](docs/02-api/vol-service.md) |
 | `hotel-service-robuste` (B) | Chambres et réservations, disponibilité nuit par nuit | 8082 | `hotel_db` | [openapi.yaml](hotel-service-robuste/src/main/resources/static/openapi.yaml) | [API](docs/02-api/hotel-service-robuste.md) |
 | `hotel-service-simple` (A) | Même contrat que B, garanties réduites (pour comparer) | 8082 | `hotel_simple_db` | [openapi.yaml](hotel-service-simple/src/main/resources/static/openapi.yaml) | [API](docs/02-api/hotel-service-simple.md) |
@@ -34,14 +34,15 @@ L'Hôtel A et l'Hôtel B utilisent le même port : on lance **l'un ou l'autre**,
 
 ## Démarrage rapide
 
+Il suffit d'avoir Docker :
+
 ```bash
-scripts/demarrer-tout.sh --profil h2 --hotel robuste      # sans MariaDB (base en mémoire)
-scripts/demarrer-tout.sh --profil mariadb --hotel robuste # avec MariaDB sur localhost:3306
-scripts/scenarios.sh principal                             # joue les scénarios de démonstration
-scripts/arreter-tout.sh                                    # arrête uniquement ce qui a été lancé
+docker compose up --build        # lance les 4 services, PostgreSQL et MariaDB
+curl http://localhost:8080/sante # vérifie que tout répond
+docker compose down              # arrête tout (les données sont conservées)
 ```
 
-Procédure complète, variables d'environnement et dépannage : [docs/05-demarrage.md](docs/05-demarrage.md).
+Ports, variables d'environnement et dépannage : [docs/05-demarrage.md](docs/05-demarrage.md).
 
 ## Documents
 
@@ -61,8 +62,9 @@ Les sorties réelles (tests, scénarios sur MariaDB 10.4, collections Postman, t
 
 ## Limites connues
 
-- Pas de DTO ni de Bean Validation : les corps JSON sont lus en `Map` et validés à la main (simplicité assumée).
-- Jeton JWT HS256 émis et vérifié par l'orchestrateur lui-même : pas de fournisseur d'identité externe (OIDC / Keycloak), pas de refresh token ni de révocation, pas de HTTPS.
+- Pas de DTO ni de Bean Validation dans Vol, Hôtel et Paiement : les corps JSON sont lus en `Map` et validés à la main (simplicité assumée).
+- Jeton JWT HS256 émis et vérifié par l'orchestrateur lui-même : pas de fournisseur d'identité externe (OIDC / Keycloak), pas de refresh token ni de révocation, pas de limitation des tentatives de connexion, pas de HTTPS.
+- Un client peut payer avec n'importe quel `compteNumero` : le service Paiement ne connaît pas le propriétaire d'un compte.
 - Pas de file de messages ni d'outbox : si l'orchestrateur tombe en pleine saga, c'est la tâche de reprise qui finit le travail au redémarrage.
-- Pas de traçage distribué complet : un `X-Correlation-ID` relie les logs, mais il n'y a ni OpenTelemetry ni logs centralisés.
+- Pas de traçage distribué complet : un `X-Correlation-ID` relie les logs, mais il n'y a ni OpenTelemetry ni logs centralisés. Les métriques de l'orchestrateur sont en base et lues par `GET /metriques`.
 - Une « chambre » est un type de chambre (avec un nombre total), pas une chambre physique numérotée.

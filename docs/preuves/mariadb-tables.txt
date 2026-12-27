@@ -3,10 +3,9 @@ Commande de version : mysql -h 127.0.0.1 -u root -e 'select version()'
 version_mariadb
 10.4.34-MariaDB-1:10.4.34+maria~ubu2004
 
-Bases créées automatiquement (createDatabaseIfNotExist=true) :
+Bases des services Vol, Hôtel et Paiement, créées automatiquement (createDatabaseIfNotExist=true) :
 hotel_db
 hotel_simple_db
-orchestrateur_db
 paiement_db
 vol_db
 
@@ -22,39 +21,6 @@ reservation_hotel
 === base paiement_db : tables
 compte
 transaction_paiement
-=== base orchestrateur_db : tables
-etape_sejour
-sejour
-
-=== orchestrateur_db.sejour (statuts)
-id	client_id	statut	cause	montant_total	cle
-3ed9a5d9	client-demo	ANNULE	ANNULATION_CLIENT	450.500	nominal-1798368178
-43465eec	client-demo	ECHEC	VOL_COMPLET	NULL	vol-complet-1798368178
-624489b2	client-demo	ECHEC	CHAMBRE_COMPLETE	NULL	chambre-pleine-179836817
-053ad8bb	client-demo	ECHEC	DATES_INCOHERENTES	NULL	dates-1798368178
-e282976a	client-demo	ECHEC	SOLDE_INSUFFISANT	450.500	solde-1798368178
-38483949	client-demo	CONFIRME	NULL	450.500	corr-1798368178
-c11b40ba	client-demo	ECHEC	SERVICE_INDISPONIBLE	NULL	panne-hotel-1798368264-1
-580163f3	client-demo	ECHEC	SERVICE_INDISPONIBLE	NULL	panne-hotel-1798368264-2
-72b36d98	client-demo	ECHEC	SERVICE_INDISPONIBLE	NULL	panne-hotel-1798368264-3
-2f8d0cad	client-demo	ECHEC	SERVICE_INDISPONIBLE	NULL	panne-hotel-1798368264-4
-16df25ef	client-demo	CONFIRME	NULL	450.500	hotel-A-1798368308
-=== orchestrateur_db.etape_sejour (résumé par étape et résultat)
-etape	resultat	nombre
-HOTEL_ANNULER	OK	2
-HOTEL_CONFIRMER	OK	3
-HOTEL_RESERVER	INDISPONIBLE	4
-HOTEL_RESERVER	OK	4
-HOTEL_RESERVER	REFUS	1
-PAIEMENT_ANNULER	OK	1
-PAIEMENT_DEBITER	OK	3
-PAIEMENT_DEBITER	REFUS	1
-VOL_ANNULER	OK	7
-VOL_CONFIRMER	OK	3
-VOL_RESERVER	OK	9
-VOL_RESERVER	REFUS	1
-VOL_VERIFIER	OK	10
-VOL_VERIFIER	REFUS	1
 === paiement_db.transaction_paiement (types et statuts)
 type	statut	nombre	total
 DEBIT	ANNULEE	1	450.500
