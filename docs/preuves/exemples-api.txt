@@ -1,0 +1,227 @@
+Exemples d'appels directs aux services (clé d'API masquée), exécutés le 2026-12-27T11:49:26+01:00
+
+==============================================================
+VOL : créer, lire, réserver, rejouer, clé réutilisée, plus de places, confirmer, annuler
+==============================================================
+$ curl -X POST http://localhost:18081/vols -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"numeroVol\":\"EX566\"\,\"depart\":\"Tunis\"\,\"arrivee\":\"Paris\"\,\"dateDepart\":\"2027-01-26T08:30:00.000Z\"\,\"nombreTotal\":2\,\"prix\":250.5\} 
+HTTP 201 (0.02 s)
+  < X-Correlation-ID: b90dab22-f266-48b5-8719-730665d2fb88
+  < Location: /vols/10
+  < Content-Type: application/json
+{"arrivee":"Paris","dateDepart":"2027-01-26T08:30:00.000Z","depart":"Tunis","id":10,"nombreDispo":2,"nombreTotal":2,"numeroVol":"EX566","prix":250.500}
+
+$ curl -X GET http://localhost:18081/vols/10 -H X-API-Key:\ <CLE_API> 
+HTTP 200 (0.02 s)
+  < X-Correlation-ID: 79f606b9-0392-4808-bdc6-9ccca0574ce8
+  < Content-Type: application/json
+{"arrivee":"Paris","dateDepart":"2027-01-26T08:30:00.000Z","depart":"Tunis","id":10,"nombreDispo":2,"nombreTotal":2,"numeroVol":"EX566","prix":250.500}
+
+$ curl -X POST http://localhost:18081/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-vol-1798368566 -d \{\"volId\":10\,\"nombre\":1\} 
+HTTP 201 (0.04 s)
+  < X-Correlation-ID: 80a234a7-a588-4742-9f7f-000f49c1a45c
+  < Location: /reservations/65f594da-eb5b-4888-ab56-a1e84f9b94ae
+  < Content-Type: application/json
+{"creeA":"2026-12-27T10:49:26.259Z","expireA":"2026-12-27T10:59:26.259Z","id":"65f594da-eb5b-4888-ab56-a1e84f9b94ae","majA":"2026-12-27T10:49:26.259Z","montantTotal":250.500,"nombre":1,"statut":"EN_ATTENTE","volId":10}
+
+$ curl -X POST http://localhost:18081/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-vol-1798368566 -d \{\"volId\":10\,\"nombre\":1\} 
+HTTP 200 (0.02 s)
+  < X-Correlation-ID: 616e2a28-ccbb-4609-b668-9c51766ea6f1
+  < Content-Type: application/json
+{"creeA":"2026-12-27T10:49:26.259Z","expireA":"2026-12-27T10:59:26.259Z","id":"65f594da-eb5b-4888-ab56-a1e84f9b94ae","majA":"2026-12-27T10:49:26.259Z","montantTotal":250.500,"nombre":1,"statut":"EN_ATTENTE","volId":10}
+
+$ curl -X POST http://localhost:18081/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-vol-1798368566 -d \{\"volId\":10\,\"nombre\":2\} 
+HTTP 422 (0.02 s)
+  < X-Correlation-ID: d0bdddf9-b07f-404f-9fb9-fa72d8367e79
+  < Content-Type: application/problem+json
+{"detail":"Clé déjà utilisée avec une autre demande","instance":"/reservations","status":422,"title":"Unprocessable Content"}
+
+$ curl -X POST http://localhost:18081/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-vol-2-1798368566 -d \{\"volId\":10\,\"nombre\":5\} 
+HTTP 409 (0.03 s)
+  < X-Correlation-ID: f60e6f57-6dde-4502-b777-36b0304b0ac1
+  < Content-Type: application/problem+json
+{"detail":"Plus assez de places disponibles","instance":"/reservations","status":409,"title":"Conflict"}
+
+$ curl -X POST http://localhost:18081/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"volId\":10\,\"nombre\":1\} 
+HTTP 400 (0.02 s)
+  < X-Correlation-ID: b3a0f4c9-6bbe-4cad-8487-f5fe1d249d83
+  < Content-Type: application/problem+json
+{"detail":"L'en-tête Idempotency-Key est obligatoire","instance":"/reservations","status":400,"title":"Bad Request"}
+
+$ curl -X POST http://localhost:18081/reservations/65f594da-eb5b-4888-ab56-a1e84f9b94ae/confirmations -H X-API-Key:\ <CLE_API> 
+HTTP 200 (0.03 s)
+  < X-Correlation-ID: d41b3f49-602c-4790-9522-a605c6d221d1
+  < Content-Type: application/json
+{"creeA":"2026-12-27T10:49:26.259Z","expireA":"2026-12-27T10:59:26.259Z","id":"65f594da-eb5b-4888-ab56-a1e84f9b94ae","majA":"2026-12-27T10:49:26.580Z","montantTotal":250.500,"nombre":1,"statut":"CONFIRMEE","volId":10}
+
+$ curl -X POST http://localhost:18081/reservations/65f594da-eb5b-4888-ab56-a1e84f9b94ae/annulations -H X-API-Key:\ <CLE_API> 
+HTTP 200 (0.03 s)
+  < X-Correlation-ID: d24fa830-21d6-4d04-a074-5b93190c8948
+  < Content-Type: application/json
+{"creeA":"2026-12-27T10:49:26.259Z","expireA":"2026-12-27T10:59:26.259Z","id":"65f594da-eb5b-4888-ab56-a1e84f9b94ae","majA":"2026-12-27T10:49:26.642Z","montantTotal":250.500,"nombre":1,"statut":"ANNULEE","volId":10}
+
+$ curl -X GET http://localhost:18081/vols/10 -H X-API-Key:\ <CLE_API> 
+HTTP 200 (0.02 s)
+  < X-Correlation-ID: 0c96e828-080f-4e22-bad6-831868b35c87
+  < Content-Type: application/json
+{"arrivee":"Paris","dateDepart":"2027-01-26T08:30:00.000Z","depart":"Tunis","id":10,"nombreDispo":2,"nombreTotal":2,"numeroVol":"EX566","prix":250.500}
+
+
+==============================================================
+HÔTEL B : créer une chambre, réserver deux nuits, nuit complète, disponibilités, expiration visible
+==============================================================
+$ curl -X POST http://localhost:18082/chambres -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"type\":\"Suite\"\,\"capacite\":4\,\"nombreTotal\":1\,\"prix\":180\} 
+HTTP 201 (0.02 s)
+  < X-Correlation-ID: 59ef28fd-4e35-42d2-9c68-335fb2498666
+  < Location: /chambres/5
+  < Content-Type: application/json
+{"capacite":4,"id":5,"nombreTotal":1,"prix":180.000,"type":"Suite"}
+
+$ curl -X POST http://localhost:18082/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-hotel-1798368566 -d \{\"chambreId\":5\,\"nombre\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\} 
+HTTP 201 (0.04 s)
+  < X-Correlation-ID: 06f5bf2e-00e9-4927-be72-9ac40fe33332
+  < Location: /reservations/263d7099-6607-4615-aae8-428c9f594e20
+  < Content-Type: application/json
+{"chambreId":5,"creeA":"2026-12-27T10:49:26.864Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","expireA":"2026-12-27T10:59:26.864Z","id":"263d7099-6607-4615-aae8-428c9f594e20","majA":"2026-12-27T10:49:26.864Z","montantTotal":360.000,"nombre":1,"nuits":2,"statut":"EN_ATTENTE"}
+
+$ curl -X POST http://localhost:18082/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-hotel-1798368566 -d \{\"chambreId\":5\,\"nombre\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-28\"\} 
+HTTP 200 (0.02 s)
+  < X-Correlation-ID: 3325897b-bc56-462c-ad63-a2336be80e16
+  < Content-Type: application/json
+{"chambreId":5,"creeA":"2026-12-27T10:49:26.864Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","expireA":"2026-12-27T10:59:26.864Z","id":"263d7099-6607-4615-aae8-428c9f594e20","majA":"2026-12-27T10:49:26.864Z","montantTotal":360.000,"nombre":1,"nuits":2,"statut":"EN_ATTENTE"}
+
+$ curl -X POST http://localhost:18082/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-hotel-1798368566 -d \{\"chambreId\":5\,\"nombre\":1\,\"dateDebut\":\"2027-01-26\"\,\"dateFin\":\"2027-01-29\"\} 
+HTTP 422 (0.02 s)
+  < X-Correlation-ID: ce140fce-ece0-4b76-ac79-3bd33ed218f4
+  < Content-Type: application/problem+json
+{"detail":"Clé déjà utilisée avec une autre demande","instance":"/reservations","status":422,"title":"Unprocessable Content"}
+
+$ curl -X POST http://localhost:18082/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-hotel-2-1798368566 -d \{\"chambreId\":5\,\"nombre\":1\,\"dateDebut\":\"2027-01-27\"\,\"dateFin\":\"2027-01-29\"\} 
+HTTP 409 (0.03 s)
+  < X-Correlation-ID: 260fec66-9bf0-4f04-92f7-ee7e568e9b78
+  < Content-Type: application/problem+json
+{"detail":"Chambre complète la nuit du 2027-01-27","instance":"/reservations","status":409,"title":"Conflict"}
+
+$ curl -X POST http://localhost:18082/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-hotel-3-1798368566 -d \{\"chambreId\":5\,\"nombre\":1\,\"dateDebut\":\"2027-01-28\"\,\"dateFin\":\"2027-01-30\"\} 
+HTTP 201 (0.03 s)
+  < X-Correlation-ID: 2c53a002-f6d1-4655-b0b9-7402c64f7b8d
+  < Location: /reservations/8d912c80-f37d-429a-b4bf-ad25b60ae7bb
+  < Content-Type: application/json
+{"chambreId":5,"creeA":"2026-12-27T10:49:27.141Z","dateDebut":"2027-01-28","dateFin":"2027-01-30","expireA":"2026-12-27T10:59:27.141Z","id":"8d912c80-f37d-429a-b4bf-ad25b60ae7bb","majA":"2026-12-27T10:49:27.141Z","montantTotal":360.000,"nombre":1,"nuits":2,"statut":"EN_ATTENTE"}
+
+$ curl -X POST http://localhost:18082/reservations -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-hotel-4-1798368566 -d \{\"chambreId\":5\,\"nombre\":1\,\"dateDebut\":\"2020-01-01\"\,\"dateFin\":\"2020-01-03\"\} 
+HTTP 400 (0.02 s)
+  < X-Correlation-ID: c60cb20d-9175-4e73-b805-588e338ab6fe
+  < Content-Type: application/problem+json
+{"detail":"La date 'dateDebut' ne peut pas être dans le passé","instance":"/reservations","status":400,"title":"Bad Request"}
+
+$ curl -X GET http://localhost:18082/chambres/5/disponibilites?debut=2027-01-26&fin=2027-01-30 -H X-API-Key:\ <CLE_API> 
+HTTP 200 (0.03 s)
+  < X-Correlation-ID: d009bbce-fcc5-406a-80ac-8453633a18e1
+  < Content-Type: application/json
+[{"nuit":"2027-01-26","reservees":1,"disponibles":0},{"nuit":"2027-01-27","reservees":1,"disponibles":0},{"nuit":"2027-01-28","reservees":1,"disponibles":0},{"nuit":"2027-01-29","reservees":1,"disponibles":0}]
+
+$ curl -X POST http://localhost:18082/reservations/263d7099-6607-4615-aae8-428c9f594e20/confirmations -H X-API-Key:\ <CLE_API> 
+HTTP 200 (0.03 s)
+  < X-Correlation-ID: 98a6f063-a5e9-4c45-bb72-ad970aa1e595
+  < Content-Type: application/json
+{"chambreId":5,"creeA":"2026-12-27T10:49:26.864Z","dateDebut":"2027-01-26","dateFin":"2027-01-28","expireA":"2026-12-27T10:59:26.864Z","id":"263d7099-6607-4615-aae8-428c9f594e20","majA":"2026-12-27T10:49:27.311Z","montantTotal":360.000,"nombre":1,"nuits":2,"statut":"CONFIRMEE"}
+
+$ curl -X PUT http://localhost:18082/chambres/5 -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"type\":\"Suite\"\,\"capacite\":4\,\"nombreTotal\":1\,\"prix\":190\} 
+HTTP 200 (0.04 s)
+  < X-Correlation-ID: 39c58554-83a2-4c64-b701-58852d57c438
+  < Content-Type: application/json
+{"capacite":4,"id":5,"nombreTotal":1,"prix":190.000,"type":"Suite"}
+
+$ curl -X DELETE http://localhost:18082/chambres/5 -H X-API-Key:\ <CLE_API> 
+HTTP 409 (0.03 s)
+  < X-Correlation-ID: ae55940a-9192-4360-b78f-fc5483266e9d
+  < Content-Type: application/problem+json
+{"detail":"La chambre a des réservations liées","instance":"/chambres/5","status":409,"title":"Conflict"}
+
+
+==============================================================
+PAIEMENT : compte, débit, rejeu, clé réutilisée, solde insuffisant, annulation, ajustement
+==============================================================
+$ curl -X POST http://localhost:8083/comptes -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"numero\":\"EX-1798368566\"\,\"solde\":100\} 
+HTTP 201 (0.03 s)
+  < X-Correlation-ID: 44c8a584-bb8c-45a5-b60f-46146fb15a74
+  < Location: /comptes/EX-1798368566
+  < Content-Type: application/json
+{"numero":"EX-1798368566","solde":100.000}
+
+$ curl -X POST http://localhost:8083/comptes/EX-1798368566/debits -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-pay-1798368566 -d \{\"montant\":30\} 
+HTTP 201 (0.03 s)
+  < X-Correlation-ID: 779dc09e-9ec5-46fe-b35a-ba4069d6777b
+  < Location: /transactions/4694494f-42fd-42c5-ac31-3c211fc8bedb
+  < Content-Type: application/json
+{"compteNumero":"EX-1798368566","creeA":"2026-12-27T10:49:27.592Z","id":"4694494f-42fd-42c5-ac31-3c211fc8bedb","majA":"2026-12-27T10:49:27.592Z","montant":30.000,"soldeApres":70.000,"statut":"REUSSIE","type":"DEBIT"}
+
+$ curl -X POST http://localhost:8083/comptes/EX-1798368566/debits -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-pay-1798368566 -d \{\"montant\":30\} 
+HTTP 200 (0.02 s)
+  < X-Correlation-ID: aa72b5d2-070a-4457-bc76-c184c1cd93b0
+  < Content-Type: application/json
+{"compteNumero":"EX-1798368566","creeA":"2026-12-27T10:49:27.592Z","id":"4694494f-42fd-42c5-ac31-3c211fc8bedb","majA":"2026-12-27T10:49:27.592Z","montant":30.000,"soldeApres":70.000,"statut":"REUSSIE","type":"DEBIT"}
+
+$ curl -X POST http://localhost:8083/comptes/EX-1798368566/debits -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-pay-1798368566 -d \{\"montant\":40\} 
+HTTP 422 (0.02 s)
+  < X-Correlation-ID: e5782691-07ab-4437-a147-a1bcf1c3f79c
+  < Content-Type: application/problem+json
+{"detail":"Clé déjà utilisée avec une autre demande","instance":"/comptes/EX-1798368566/debits","status":422,"title":"Unprocessable Content"}
+
+$ curl -X POST http://localhost:8083/comptes/EX-1798368566/debits -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-pay-gros-1798368566 -d \{\"montant\":500\} 
+HTTP 409 (0.03 s)
+  < X-Correlation-ID: 022a23e3-a490-4107-a996-9ce832067932
+  < Content-Type: application/problem+json
+{"detail":"Solde insuffisant","instance":"/comptes/EX-1798368566/debits","status":409,"title":"Conflict"}
+
+$ curl -X POST http://localhost:8083/comptes/EX-1798368566/debits -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-pay-txt-1798368566 -d \{\"montant\":\"10\"\} 
+HTTP 400 (0.02 s)
+  < X-Correlation-ID: 94587224-5990-4bad-993c-03549682bbe0
+  < Content-Type: application/problem+json
+{"detail":"Le champ 'montant' est obligatoire et doit être un nombre","instance":"/comptes/EX-1798368566/debits","status":400,"title":"Bad Request"}
+
+$ curl -X POST http://localhost:8083/comptes/EX-1798368566/credits -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -H Idempotency-Key:\ ex-credit-1798368566 -d \{\"montant\":20\} 
+HTTP 201 (0.03 s)
+  < X-Correlation-ID: 582c9ea3-0d2c-4854-85d8-4b17d1375c4c
+  < Location: /transactions/5a471624-9d32-493d-a012-1ddc7a62d715
+  < Content-Type: application/json
+{"compteNumero":"EX-1798368566","creeA":"2026-12-27T10:49:27.910Z","id":"5a471624-9d32-493d-a012-1ddc7a62d715","majA":"2026-12-27T10:49:27.910Z","montant":20.000,"soldeApres":90.000,"statut":"REUSSIE","type":"CREDIT"}
+
+$ curl -X POST http://localhost:8083/transactions/4694494f-42fd-42c5-ac31-3c211fc8bedb/annulations -H X-API-Key:\ <CLE_API> 
+HTTP 200 (0.03 s)
+  < X-Correlation-ID: 99f359e3-cf21-489b-af76-413dadd02750
+  < Content-Type: application/json
+{"compteNumero":"EX-1798368566","creeA":"2026-12-27T10:49:27.592Z","id":"4694494f-42fd-42c5-ac31-3c211fc8bedb","majA":"2026-12-27T10:49:27.975Z","montant":30.000,"soldeApres":120.000,"statut":"ANNULEE","type":"DEBIT"}
+
+$ curl -X POST http://localhost:8083/transactions/4694494f-42fd-42c5-ac31-3c211fc8bedb/annulations -H X-API-Key:\ <CLE_API> 
+HTTP 200 (0.02 s)
+  < X-Correlation-ID: fa48bf76-90ee-459d-b64d-d23b79a9e3ba
+  < Content-Type: application/json
+{"compteNumero":"EX-1798368566","creeA":"2026-12-27T10:49:27.592Z","id":"4694494f-42fd-42c5-ac31-3c211fc8bedb","majA":"2026-12-27T10:49:27.975Z","montant":30.000,"soldeApres":120.000,"statut":"ANNULEE","type":"DEBIT"}
+
+$ curl -X GET http://localhost:8083/comptes/EX-1798368566 -H X-API-Key:\ <CLE_API> 
+HTTP 200 (0.02 s)
+  < X-Correlation-ID: 3e7e919a-34bc-4b4b-ad11-8b801dfa3701
+  < Content-Type: application/json
+{"numero":"EX-1798368566","solde":120.000}
+
+$ curl -X PUT http://localhost:8083/comptes/EX-1798368566 -H X-API-Key:\ <CLE_API> -H Content-Type:\ application/json -d \{\"solde\":50\} 
+HTTP 200 (0.03 s)
+  < X-Correlation-ID: 28f5e35e-56a8-4446-92c6-1621992fc383
+  < Content-Type: application/json
+{"numero":"EX-1798368566","solde":50.000}
+
+$ curl -X GET http://localhost:8083/transactions?compteNumero=EX-1798368566 -H X-API-Key:\ <CLE_API> 
+HTTP 200 (0.02 s)
+  < X-Correlation-ID: 79d09484-ecee-48e3-b1cf-f76b74487c19
+  < X-Total-Count: 4
+  < Content-Type: application/json
+[{"compteNumero":"EX-1798368566","creeA":"2026-12-27T10:49:27.592Z","id":"4694494f-42fd-42c5-ac31-3c211fc8bedb","majA":"2026-12-27T10:49:27.975Z","montant":30.000,"soldeApres":120.000,"statut":"ANNULEE","type":"DEBIT"},{"compteNumero":"EX-1798368566","creeA":"2026-12-27T10:49:27.796Z","id":"8c0ab780-fa12-47c6-9973-5c25d171e89b","majA":"2026-12-27T10:49:27.796Z","montant":500.000,"soldeApres":null,"statut":"REFUSEE","type":"DEBIT"},{"compteNumero":"EX-1798368566","creeA":"2026-12-27T10:49:27.910Z","id":"5a471624-9d32-493d-a012-1ddc7a62d715","majA":"2026-12-27T10:49:27.910Z","montant":20.000,"soldeApres":90.000,"statut":"REUSSIE","type":"CREDIT"},{"compteNumero":"EX-1798368566","creeA":"2026-12-27T10:49:28.154Z","id":"3390ba6c-28a8-4533-9909-e07ba1bd7940","majA":"2026-12-27T10:49:28.154Z","montant":-70.000,"soldeApres":50.000,"statut":"REUSSIE","type":"AJUSTEMENT"}]
+
+$ curl -X DELETE http://localhost:8083/comptes/EX-1798368566 -H X-API-Key:\ <CLE_API> 
+HTTP 409 (0.02 s)
+  < X-Correlation-ID: 9279cf55-22ce-4a2f-84d0-06d48435bac9
+  < Content-Type: application/problem+json
+{"detail":"Le compte a des transactions liées","instance":"/comptes/EX-1798368566","status":409,"title":"Conflict"}
+
+Fin des exemples (2026-12-27T11:49:28+01:00)

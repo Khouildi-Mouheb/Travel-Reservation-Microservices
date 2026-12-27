@@ -1,0 +1,1090 @@
+{
+  "info": {
+    "name": "Paiement",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Créer un compte (solde 100)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('numero', 'PM-' + Date.now().toString().slice(-8));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Location', function () { pm.response.to.have.header('Location'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"numero\": \"{{numero}}\",\n  \"solde\": 100\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Créer le même compte (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"numero\": \"{{numero}}\",\n  \"solde\": 100\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Créer avec solde en texte (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"numero\": \"X-1\",\n  \"solde\": \"100\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. Lire le compte",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Solde 100', function () { pm.expect(pm.response.json().solde).to.eql(100); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "5. Compte inexistant (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 404', function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/INCONNU",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "INCONNU"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "6. Débiter 30 (nominal)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('cle', 'debit-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 201', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('txId', pm.response.json().id);",
+              "pm.test('Solde après 70', function () { pm.expect(pm.response.json().soldeApres).to.eql(70); });",
+              "pm.test('Location', function () { pm.response.to.have.header('Location'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}",
+            "debits"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"montant\": 30\n}"
+        }
+      }
+    },
+    {
+      "name": "7. Rejeu du débit (200, pas de second débit)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Même transaction', function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('txId')); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}",
+            "debits"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"montant\": 30\n}"
+        }
+      }
+    },
+    {
+      "name": "8. Même clé, autre montant (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 422', function () { pm.response.to.have.status(422); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}",
+            "debits"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"montant\": 40\n}"
+        }
+      }
+    },
+    {
+      "name": "9. Sans Idempotency-Key (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}",
+            "debits"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"montant\": 10\n}"
+        }
+      }
+    },
+    {
+      "name": "10. Montant en texte (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "bad-1"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}",
+            "debits"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"montant\": \"10\"\n}"
+        }
+      }
+    },
+    {
+      "name": "11. Montant avec 4 décimales (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "bad-2"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}",
+            "debits"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"montant\": 10.1234}"
+        }
+      }
+    },
+    {
+      "name": "12. Solde insuffisant (409)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('cle', 'refus-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}",
+            "debits"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"montant\": 500\n}"
+        }
+      }
+    },
+    {
+      "name": "13. Rejeu du débit refusé (409 encore)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}/debits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}",
+            "debits"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"montant\": 500\n}"
+        }
+      }
+    },
+    {
+      "name": "14. Créditer 20",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Solde après 90', function () { pm.expect(pm.response.json().soldeApres).to.eql(90); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}-credit"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}/credits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}",
+            "credits"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"montant\": 20\n}"
+        }
+      }
+    },
+    {
+      "name": "15. Compte inexistant pour un débit (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 404', function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}-404"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/INCONNU/debits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "INCONNU",
+            "debits"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"montant\": 5\n}"
+        }
+      }
+    },
+    {
+      "name": "16. Annuler le premier débit (remboursement)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('ANNULEE', function () { pm.expect(pm.response.json().statut).to.eql('ANNULEE'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transactions/{{txId}}/annulations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transactions",
+            "{{txId}}",
+            "annulations"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "17. Annuler à nouveau (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transactions/{{txId}}/annulations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transactions",
+            "{{txId}}",
+            "annulations"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "18. Lire le compte (120)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Solde 120', function () { pm.expect(pm.response.json().solde).to.eql(120); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "19. Ajuster le solde (PUT)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"solde\": 50\n}"
+        }
+      }
+    },
+    {
+      "name": "20. Retrouver les ajustements",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Un ajustement de -70', function () { var l = pm.response.json(); pm.expect(l.length).to.eql(1); pm.expect(l[0].montant).to.eql(-70); });",
+              "pm.collectionVariables.set('ajustementId', pm.response.json()[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transactions?compteNumero={{numero}}&type=AJUSTEMENT",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transactions"
+          ],
+          "query": [
+            {
+              "key": "compteNumero",
+              "value": "{{numero}}"
+            },
+            {
+              "key": "type",
+              "value": "AJUSTEMENT"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "21. Annuler un ajustement (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transactions/{{ajustementId}}/annulations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transactions",
+            "{{ajustementId}}",
+            "annulations"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "22. PUT avec solde négatif (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"solde\": -1\n}"
+        }
+      }
+    },
+    {
+      "name": "23. Supprimer un compte avec transactions (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/comptes/{{numero}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes",
+            "{{numero}}"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "24. Transaction inexistante (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 404', function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transactions/inconnue",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transactions",
+            "inconnue"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "25. Sans clé d'API (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 401', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/comptes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comptes"
+          ],
+          "query": []
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "apiKey",
+      "value": "dev-key-change-me"
+    },
+    {
+      "key": "numero",
+      "value": ""
+    },
+    {
+      "key": "txId",
+      "value": ""
+    },
+    {
+      "key": "cle",
+      "value": ""
+    },
+    {
+      "key": "ajustementId",
+      "value": ""
+    }
+  ]
+}

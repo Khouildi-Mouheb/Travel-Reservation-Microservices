@@ -1,0 +1,910 @@
+{
+  "info": {
+    "name": "Hôtel simple (version A)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Créer une chambre (5 au total)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var d = new Date(); var debut = new Date(d.getTime() + 30 * 86400000); var fin = new Date(d.getTime() + 32 * 86400000);",
+              "pm.collectionVariables.set('debut', debut.toISOString().slice(0, 10));",
+              "pm.collectionVariables.set('fin', fin.toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 201', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('chambreId', pm.response.json().id);",
+              "pm.test('Compteur initialisé', function () { pm.expect(pm.response.json().nombreDispo).to.eql(5); });",
+              "pm.test('Location', function () { pm.response.to.have.header('Location'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chambres",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chambres"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"Double\",\n  \"capacite\": 2,\n  \"nombreTotal\": 5,\n  \"prix\": 100\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Créer avec capacité en texte (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chambres",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chambres"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"Double\",\n  \"capacite\": \"2\",\n  \"nombreTotal\": 5,\n  \"prix\": 100\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Créer avec prix négatif (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chambres",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chambres"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"Double\",\n  \"capacite\": 2,\n  \"nombreTotal\": 5,\n  \"prix\": -1\n}"
+        }
+      }
+    },
+    {
+      "name": "4. Lire la chambre",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chambres/{{chambreId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chambres",
+            "{{chambreId}}"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "5. Chambre inexistante (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 404', function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chambres/999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chambres",
+            "999999"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "6. Lister avec filtres",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('X-Total-Count', function () { pm.response.to.have.header('X-Total-Count'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chambres?type=Double&capaciteMin=2&page=0&size=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chambres"
+          ],
+          "query": [
+            {
+              "key": "type",
+              "value": "Double"
+            },
+            {
+              "key": "capaciteMin",
+              "value": "2"
+            },
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "size",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "7. Réserver 1 chambre sur 2 nuits",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('cle', 'A-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 201', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('resaId', pm.response.json().id);",
+              "pm.test('Montant 200', function () { pm.expect(pm.response.json().montantTotal).to.eql(200); });",
+              "pm.test('expireA null', function () { pm.expect(pm.response.json().expireA).to.eql(null); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservations"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"chambreId\": {{chambreId}}, \"nombre\": 1, \"dateDebut\": \"{{debut}}\", \"dateFin\": \"{{fin}}\"}"
+        }
+      }
+    },
+    {
+      "name": "8. Rejouer la même clé : une SECONDE réservation (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Autre identifiant', function () { pm.expect(pm.response.json().id).to.not.eql(pm.collectionVariables.get('resaId')); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservations"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"chambreId\": {{chambreId}}, \"nombre\": 1, \"dateDebut\": \"{{debut}}\", \"dateFin\": \"{{fin}}\"}"
+        }
+      }
+    },
+    {
+      "name": "9. Deux réservations avec cette clé",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Deux réservations', function () { pm.expect(pm.response.json().length).to.eql(2); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservations?cle={{cle}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservations"
+          ],
+          "query": [
+            {
+              "key": "cle",
+              "value": "{{cle}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "10. Compteur décrémenté deux fois (3)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('3 disponibles', function () { pm.expect(pm.response.json().nombreDispo).to.eql(3); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chambres/{{chambreId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chambres",
+            "{{chambreId}}"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "11. Dates dans le passé (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservations"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"chambreId\": {{chambreId}}, \"nombre\": 1, \"dateDebut\": \"2020-01-01\", \"dateFin\": \"2020-01-03\"}"
+        }
+      }
+    },
+    {
+      "name": "12. Plus assez de chambres (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservations"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"chambreId\": {{chambreId}}, \"nombre\": 4, \"dateDebut\": \"{{debut}}\", \"dateFin\": \"{{fin}}\"}"
+        }
+      }
+    },
+    {
+      "name": "13. Chambre inconnue (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 404', function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservations"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"chambreId\": 999999, \"nombre\": 1, \"dateDebut\": \"{{debut}}\", \"dateFin\": \"{{fin}}\"}"
+        }
+      }
+    },
+    {
+      "name": "14. Confirmer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('CONFIRMEE', function () { pm.expect(pm.response.json().statut).to.eql('CONFIRMEE'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservations/{{resaId}}/confirmations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservations",
+            "{{resaId}}",
+            "confirmations"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "15. Confirmer à nouveau (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservations/{{resaId}}/confirmations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservations",
+            "{{resaId}}",
+            "confirmations"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "16. Annuler (stock rendu)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservations/{{resaId}}/annulations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservations",
+            "{{resaId}}",
+            "annulations"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "17. Annuler à nouveau (200, pas de second rendu)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservations/{{resaId}}/annulations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservations",
+            "{{resaId}}",
+            "annulations"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "18. Compteur à 4",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('4 disponibles', function () { pm.expect(pm.response.json().nombreDispo).to.eql(4); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chambres/{{chambreId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chambres",
+            "{{chambreId}}"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "19. Confirmer une réservation annulée (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/reservations/{{resaId}}/confirmations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reservations",
+            "{{resaId}}",
+            "confirmations"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "20. Remplacer : le compteur suit la différence du total",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('0 disponible', function () { pm.expect(pm.response.json().nombreDispo).to.eql(0); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chambres/{{chambreId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chambres",
+            "{{chambreId}}"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"Suite\",\n  \"capacite\": 3,\n  \"nombreTotal\": 1,\n  \"prix\": 80\n}"
+        }
+      }
+    },
+    {
+      "name": "21. Supprimer une chambre réservée (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chambres/{{chambreId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chambres",
+            "{{chambreId}}"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "22. Sans clé d'API (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 401', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/chambres",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chambres"
+          ],
+          "query": []
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "apiKey",
+      "value": "dev-key-change-me"
+    },
+    {
+      "key": "chambreId",
+      "value": ""
+    },
+    {
+      "key": "resaId",
+      "value": ""
+    },
+    {
+      "key": "cle",
+      "value": ""
+    },
+    {
+      "key": "debut",
+      "value": ""
+    },
+    {
+      "key": "fin",
+      "value": ""
+    }
+  ]
+}

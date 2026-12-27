@@ -1,0 +1,1181 @@
+{
+  "info": {
+    "name": "Orchestrateur",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0.1 Préparer un vol (direct, clé d'API)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('suffixe', Date.now().toString().slice(-6));",
+              "var d = new Date(); var debut = new Date(d.getTime() + 30 * 86400000); var fin = new Date(d.getTime() + 32 * 86400000);",
+              "pm.collectionVariables.set('debut', debut.toISOString().slice(0, 10));",
+              "pm.collectionVariables.set('fin', fin.toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 201', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('volId', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{volUrl}}/vols",
+          "host": [
+            "{{volUrl}}"
+          ],
+          "path": [
+            "vols"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"numeroVol\": \"PM{{suffixe}}\", \"depart\": \"Tunis\", \"arrivee\": \"Paris\", \"dateDepart\": \"{{debut}}T08:30:00.000Z\", \"nombreTotal\": 3, \"prix\": 250.5}"
+        }
+      }
+    },
+    {
+      "name": "0.2 Préparer une chambre (direct)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 201', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('chambreId', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{hotelUrl}}/chambres",
+          "host": [
+            "{{hotelUrl}}"
+          ],
+          "path": [
+            "chambres"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"Double\",\n  \"capacite\": 2,\n  \"nombreTotal\": 2,\n  \"prix\": 100\n}"
+        }
+      }
+    },
+    {
+      "name": "0.3 Préparer un compte (direct)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('compte', 'PM-' + pm.collectionVariables.get('suffixe'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 201', function () { pm.response.to.have.status(201); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{paiementUrl}}/comptes",
+          "host": [
+            "{{paiementUrl}}"
+          ],
+          "path": [
+            "comptes"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"numero\": \"PM-{{suffixe}}\", \"solde\": 10000}"
+        }
+      }
+    },
+    {
+      "name": "1. État des services (sans authentification)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/sante",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sante"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "2. Connexion du client (jeton)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set('token', pm.response.json().access_token);",
+              "pm.test('Bearer et durée', function () { var r = pm.response.json(); pm.expect(r.token_type).to.eql('Bearer'); pm.expect(r.expires_in).to.eql(900); });",
+              "pm.test('Pas de mise en cache', function () { pm.response.to.have.header('Cache-Control', 'no-store'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/token",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "token"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clientId\": \"client-demo\",\n  \"clientSecret\": \"Demo-Client-1\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Connexion d'un autre client",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set('tokenAutre', pm.response.json().access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/token",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "token"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clientId\": \"client-autre\",\n  \"clientSecret\": \"Demo-Autre-2\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. Connexion de l'administrateur",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set('tokenAdmin', pm.response.json().access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/token",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "token"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clientId\": \"admin-demo\",\n  \"clientSecret\": \"Demo-Admin-3\"\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Mauvais secret (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 401', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/token",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "token"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clientId\": \"client-demo\",\n  \"clientSecret\": \"faux\"\n}"
+        }
+      }
+    },
+    {
+      "name": "6. Séjour nominal",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('cle', 'nominal-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 201', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('sejourId', pm.response.json().id);",
+              "pm.test('CONFIRME', function () { pm.expect(pm.response.json().statut).to.eql('CONFIRME'); });",
+              "pm.test('Location', function () { pm.response.to.have.header('Location'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"volId\": {{volId}},\n  \"nombrePlaces\": 1,\n  \"chambreId\": {{chambreId}},\n  \"nombreChambres\": 1,\n  \"dateDebut\": \"{{debut}}\",\n  \"dateFin\": \"{{fin}}\",\n  \"compteNumero\": \"{{compte}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "7. Rejeu de la même clé (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Même séjour', function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('sejourId')); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"volId\": {{volId}},\n  \"nombrePlaces\": 1,\n  \"chambreId\": {{chambreId}},\n  \"nombreChambres\": 1,\n  \"dateDebut\": \"{{debut}}\",\n  \"dateFin\": \"{{fin}}\",\n  \"compteNumero\": \"{{compte}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "8. Même clé, autre demande (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 422', function () { pm.response.to.have.status(422); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"volId\": {{volId}},\n  \"nombrePlaces\": 2,\n  \"chambreId\": {{chambreId}},\n  \"nombreChambres\": 1,\n  \"dateDebut\": \"{{debut}}\",\n  \"dateFin\": \"{{fin}}\",\n  \"compteNumero\": \"{{compte}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "9. Lire le séjour",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours/{{sejourId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours",
+            "{{sejourId}}"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "10. Journal du séjour",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('6 étapes', function () { pm.expect(pm.response.json().length).to.eql(6); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours/{{sejourId}}/journal",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours",
+            "{{sejourId}}",
+            "journal"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "11. Lister mes séjours confirmés",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('X-Total-Count', function () { pm.response.to.have.header('X-Total-Count'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours?statut=CONFIRME",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours"
+          ],
+          "query": [
+            {
+              "key": "statut",
+              "value": "CONFIRME"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "12. Autre client : séjour interdit (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 403', function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAutre}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours/{{sejourId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours",
+            "{{sejourId}}"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "13. Administrateur : lecture autorisée (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAdmin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours/{{sejourId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours",
+            "{{sejourId}}"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "14. Administrateur : création interdite (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 403', function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAdmin}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "admin-{{suffixe}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"volId\": {{volId}},\n  \"nombrePlaces\": 1,\n  \"chambreId\": {{chambreId}},\n  \"nombreChambres\": 1,\n  \"dateDebut\": \"{{debut}}\",\n  \"dateFin\": \"{{fin}}\",\n  \"compteNumero\": \"{{compte}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "15. Sans jeton (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 401', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/sejours",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "16. Jeton falsifié (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 401', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}x"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "17. Vol complet (409)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('cle', 'complet-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 409', function () { pm.response.to.have.status(409); });",
+              "pm.test('Cause', function () { pm.expect(pm.response.json().cause).to.eql('VOL_COMPLET'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"volId\": {{volId}},\n  \"nombrePlaces\": 9,\n  \"chambreId\": {{chambreId}},\n  \"nombreChambres\": 1,\n  \"dateDebut\": \"{{debut}}\",\n  \"dateFin\": \"{{fin}}\",\n  \"compteNumero\": \"{{compte}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "18. Dates incohérentes (409)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('cle', 'dates-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cle}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"volId\": {{volId}},\n  \"nombrePlaces\": 1,\n  \"chambreId\": {{chambreId}},\n  \"nombreChambres\": 1,\n  \"dateDebut\": \"2031-01-01\",\n  \"dateFin\": \"2031-01-03\",\n  \"compteNumero\": \"{{compte}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "19. Sans Idempotency-Key (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"volId\": {{volId}},\n  \"nombrePlaces\": 1,\n  \"chambreId\": {{chambreId}},\n  \"nombreChambres\": 1,\n  \"dateDebut\": \"{{debut}}\",\n  \"dateFin\": \"{{fin}}\",\n  \"compteNumero\": \"{{compte}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "20. Corps non JSON (415)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 415', function () { pm.response.to.have.status(415); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "txt-1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "text/plain"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "bonjour"
+        }
+      }
+    },
+    {
+      "name": "21. Nombre en texte (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "bad-1"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"volId\": {{volId}},\n  \"nombrePlaces\": \"1\",\n  \"chambreId\": {{chambreId}},\n  \"nombreChambres\": 1,\n  \"dateDebut\": \"{{debut}}\",\n  \"dateFin\": \"{{fin}}\",\n  \"compteNumero\": \"{{compte}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "22. Annuler le séjour",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('ANNULE', function () { pm.expect(pm.response.json().statut).to.eql('ANNULE'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours/{{sejourId}}/annulations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours",
+            "{{sejourId}}",
+            "annulations"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "23. Annuler à nouveau (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours/{{sejourId}}/annulations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours",
+            "{{sejourId}}",
+            "annulations"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "24. Séjour inexistant (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Statut 404', function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sejours/00000000-0000-0000-0000-000000000000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sejours",
+            "00000000-0000-0000-0000-000000000000"
+          ],
+          "query": []
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "volUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "hotelUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "paiementUrl",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "apiKey",
+      "value": "dev-key-change-me"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tokenAutre",
+      "value": ""
+    },
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "volId",
+      "value": ""
+    },
+    {
+      "key": "chambreId",
+      "value": ""
+    },
+    {
+      "key": "compte",
+      "value": ""
+    },
+    {
+      "key": "suffixe",
+      "value": ""
+    },
+    {
+      "key": "cle",
+      "value": ""
+    },
+    {
+      "key": "sejourId",
+      "value": ""
+    },
+    {
+      "key": "debut",
+      "value": ""
+    },
+    {
+      "key": "fin",
+      "value": ""
+    }
+  ]
+}
